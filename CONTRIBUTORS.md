@@ -8,7 +8,7 @@ account is the record, and that is deliberate: the
 
 A name is added when a change lands, not when a pull request is opened.
 
-⚠ This file is written where the code is written and copied here, so a line added to the copy in
+This file is written where the code is written and copied here, so a line added to the copy in
 this repository would be overwritten by the next export. Nobody has to add their own line: it is
 added with the change.
 

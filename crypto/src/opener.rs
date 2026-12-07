@@ -16,7 +16,7 @@
 //! slot     = version(1) || kind(1) || nonce(24) || XChaCha20-Poly1305(wrapKey, key20, version||kind)
 //! ```
 //!
-//! # ⭐ This layer is NOT frozen, and that is the whole reason it exists
+//! # This layer is NOT frozen, and that is the whole reason it exists
 //! Every byte of §1 is frozen because a value derived under it can never be recomputed any other
 //! way. Nothing here has that property: a slot carries its own version byte, the server holds it
 //! under a name the person can ask for and delete, and the day the message or the derivation has
@@ -25,14 +25,14 @@
 //! code moves, and no reader of existing data behaves differently. What is taken is two labels in
 //! the §2.1 registry.
 //!
-//! # ⛔ The signature and the wrapping key do not leave this module
+//! # The signature and the wrapping key do not leave this module
 //! [`opener_from_signature`] takes the SERIALIZED signature and hands back an [`Opener`], which
 //! answers with a locator, a sealed slot, or an opened NMTS key — never with the 64 signature
 //! bytes and never with the 32 wrapping bytes. That is the review's finding 2-B3 turned into an
 //! API shape rather than a sentence: a boundary that cannot return the secret cannot leak it
 //! through a caller that forgot, and the wasm surface above has the same three answers.
 //!
-//! # ⛔ What the holder of a slot can do, and what removing one does not undo
+//! # What the holder of a slot can do, and what removing one does not undo
 //! Whoever has the 64 signature bytes has the account for as long as that slot exists. Removing
 //! the slot means "this wallet can no longer open the account" — it does not mean the wallet never
 //! knew the NMTS key. A device that opened the account once holds the root, and the only answer to
@@ -56,7 +56,7 @@ use crate::codes::ACCOUNT_CODE_BYTES;
 
 /// HKDF `info` for the key a slot is sealed under (NCF-3 §2.1, added 2026-09-20).
 ///
-/// ⚠ The trailing `/1` is the version of the pair (message, derivation), not a family index like
+/// The trailing `/1` is the version of the pair (message, derivation), not a family index like
 /// `nmts/v3/wallet/<N>`. A `/2` would be a new registry row and a new `Version:` line, and slots
 /// made under `/1` would go on opening until their owner re-wrapped them — which, unlike §1, is
 /// something this layer can actually do.
@@ -64,7 +64,7 @@ pub const OPENER_WRAP_INFO: &[u8] = b"nmts/v3/opener-wrap/1";
 
 /// HKDF `info` for the name the server files a slot under (NCF-3 §2.1, added 2026-09-20).
 ///
-/// ⛔ IT COMES FROM THE SECRET, and that is what the server does not learn. A locator is 16 bytes
+/// It comes from the secret, and that is what the server does not learn. A locator is 16 bytes
 /// expanded from the same signature the wrapping key comes from, so the server can store, find and
 /// delete a slot while knowing neither which wallet it belongs to nor what is in it. It is not a
 /// credential: knowing a locator fetches an opaque 62 bytes that only the signature opens.
@@ -84,7 +84,7 @@ pub const SLOT_TAG_LEN: usize = 16;
 
 /// Version byte every slot this code writes carries.
 ///
-/// ⚠ Read on open and refused when unknown, so a client that meets a slot from a later version of
+/// Read on open and refused when unknown, so a client that meets a slot from a later version of
 /// this layer says "this needs a newer build" instead of failing at the AEAD, where the symptom
 /// would be indistinguishable from a wrong wallet.
 pub const SLOT_VERSION: u8 = 0x01;
@@ -94,14 +94,14 @@ pub const KIND_WALLET_SIGNATURE: u8 = 0x01;
 
 /// Slot kind: a WebAuthn passkey's PRF output ([`opener_from_passkey_prf`]).
 ///
-/// ⚠ The number was spent before the first passkey slot was written, on purpose: the kind is inside
+/// The number was spent before the first passkey slot was written, on purpose: the kind is inside
 /// the slot's AAD, so two implementations disagreeing about which byte means "passkey" would
 /// produce slots neither could open.
 pub const KIND_PASSKEY_PRF: u8 = 0x02;
 
 /// The label whose SHA-256 is the PRF salt every NMTS passkey is asked about (NCF-3 §2.3).
 ///
-/// ⛔ Changing it renames every passkey slot: the same passkey would answer with different bytes,
+/// Changing it renames every passkey slot: the same passkey would answer with different bytes,
 /// and its slot would no longer be found. A `/2` would be a new registry row and a re-wrap.
 pub const PASSKEY_PRF_LABEL: &[u8] = b"nmts/v3/passkey-prf/1";
 
@@ -145,12 +145,12 @@ pub const ECDSA_SERIALIZED_LEN: usize = 1 + PURE_SIGNATURE_LEN + 33;
 /// The seven fixed lines that open the message, in order. `Wallet:`, `Account:`, the optional
 /// `App:` and `Version:` follow them.
 ///
-/// ⛔ The heading differs from the side road's (`NMTS key`, §1.6's signature-derived account) and
+/// The heading differs from the side road's (`NMTS key`, §1.6's signature-derived account) and
 /// has to. One signature must not serve two purposes: a person who signed to DERIVE an account
 /// would otherwise be handing over the bytes that unwrap a slot, and the only thing keeping the
 /// two apart is the first line of what they signed.
 ///
-/// ⚠ One English wording and no translations — a translated line is different bytes, and different
+/// One English wording and no translations — a translated line is different bytes, and different
 /// bytes are a different wrapping key and a different locator. The warning is the phishing defence:
 /// this is what a wallet popup shows, and a site that gets these exact bytes signed gets the slot.
 const FIXED_LINES: [&str; 7] = [
@@ -165,7 +165,7 @@ const FIXED_LINES: [&str; 7] = [
 
 /// Why an opener path was refused, in the words a caller has to be able to turn into a sentence.
 ///
-/// ⛔ ONE VARIANT PER REASON rather than one "bad input". A person whose passkey wallet is refused
+/// One variant per reason rather than one "bad input". A person whose passkey wallet is refused
 /// needs to be told that passkeys sign differently every time; a person whose address was typed
 /// with capitals needs to be told that the address is inside the signed bytes. The answer differs
 /// per reason, so the reason has to survive the return.
@@ -194,7 +194,7 @@ pub enum OpenerRefusal {
     Multisig,
     /// Flag `0x05`: zkLogin. The ephemeral key and the proof change from session to session.
     ///
-    /// ⛔ Caught HERE, by the flag, and not by asking for two signatures: inside one session
+    /// Caught HERE, by the flag, and not by asking for two signatures: inside one session
     /// zkLogin can return the same bytes twice, so a two-signature check would pass and the slot
     /// would be unopenable tomorrow.
     #[error("zkLogin signatures change with every session")]
@@ -228,7 +228,7 @@ pub enum OpenerRefusal {
     },
     /// A slot whose version byte this build does not know.
     ///
-    /// ⚠ Its own reason rather than an authentication failure: "your build is older than this
+    /// Its own reason rather than an authentication failure: "your build is older than this
     /// slot" and "this is the wrong wallet" have different answers, and at the AEAD they would
     /// look identical.
     #[error("this slot is version {version} and this build writes version {SLOT_VERSION}")]
@@ -251,7 +251,7 @@ pub enum OpenerRefusal {
     /// The slot did not open under this signature: a different wallet, a different message, or
     /// bytes that were altered.
     ///
-    /// ⚠ One answer for all three on purpose. Telling them apart would tell somebody holding a
+    /// One answer for all three on purpose. Telling them apart would tell somebody holding a
     /// fetched slot whether their guess at the wallet was getting warmer.
     #[error("this signature does not open this slot")]
     DoesNotOpen,
@@ -282,7 +282,7 @@ pub enum OpenerRefusal {
 /// with no padding, from 1; `app` is 1–64 characters of `a-z`, `0-9`, `.` and `-`, starting and
 /// ending alphanumeric.
 ///
-/// ⚠ `app` is the caller's choice and it changes the key: with it, one wallet opens a different
+/// `app` is the caller's choice and it changes the key: with it, one wallet opens a different
 /// account per product; without it, the same wallet opens the same account everywhere. The screen
 /// that offers the choice is where that price is written down, not here.
 pub fn opener_message(
@@ -353,12 +353,12 @@ fn is_canonical_app(app: &str) -> bool {
 /// flag, a buffer of another size is refused rather than sliced, because bytes 1..65 of a
 /// differently shaped buffer are not the signature.
 ///
-/// ⛔ **Nothing here is verified.** This does not know whether the bytes are a signature at all,
+/// Nothing here is verified. This does not know whether the bytes are a signature at all,
 /// and it cannot know whose. Checking it against the address in the message is the caller's step,
 /// with the Sui library, and it is what catches a wallet that signed bytes other than the ones it
 /// displayed.
 ///
-/// ⚠ `pub(crate)` on purpose: the pure signature is key material, and the only public road to it
+/// `pub(crate)` on purpose: the pure signature is key material, and the only public road to it
 /// is [`opener_from_signature`], which consumes it. See this module's header.
 pub(crate) fn pure_signature_of(
     serialized: &[u8],
@@ -387,7 +387,7 @@ pub(crate) fn pure_signature_of(
 /// One opener, built from one secret: the locator the server files its slot under, and the key
 /// that slot is sealed with.
 ///
-/// ⛔ The wrapping key is private and zeroized on drop, and there is no accessor. Everything a
+/// The wrapping key is private and zeroized on drop, and there is no accessor. Everything a
 /// caller can ask for — [`Opener::locator`], [`Opener::seal`], [`Opener::open`] — is a value the
 /// server or the rest of the app is allowed to hold. The secret this was built from is already
 /// gone by the time the constructor returns.
@@ -398,7 +398,7 @@ pub struct Opener {
 }
 
 impl core::fmt::Debug for Opener {
-    /// ⛔ Hand-written so `{:?}` on an `Opener` — in a log line, a panic message, a test failure —
+    /// Hand-written so `{:?}` on an `Opener` — in a log line, a panic message, a test failure —
     /// can never print the wrapping key. The derived implementation would.
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("Opener")
@@ -473,7 +473,7 @@ impl Opener {
     /// The 16-byte name the server files this opener's slot under, and the name a sign-in asks for
     /// it back by.
     ///
-    /// ⚠ Public by design and secret by accident of its input: it goes to the server in a URL, and
+    /// Public by design and secret by accident of its input: it goes to the server in a URL, and
     /// it says nothing about which wallet produced it.
     pub fn locator(&self) -> [u8; LOCATOR_LEN] {
         self.locator
@@ -501,7 +501,7 @@ impl Opener {
     /// Refuses a slot of the wrong length or an unknown version by name, then lets the AEAD answer
     /// everything else with one indistinguishable [`OpenerRefusal::DoesNotOpen`].
     ///
-    /// ⚠ The KIND byte is read and authenticated but not judged. A slot written by a kind this
+    /// The KIND byte is read and authenticated but not judged. A slot written by a kind this
     /// build has never heard of still opens if the wrapping key is right, which is the correct
     /// behaviour: the kind says how the secret was obtained, and this caller already obtained it.
     pub fn open(&self, slot: &[u8]) -> Result<Zeroizing<[u8; ACCOUNT_CODE_BYTES]>, OpenerRefusal> {
@@ -531,7 +531,7 @@ impl Opener {
 
     /// Deterministic seal with a caller-supplied nonce — VECTORS AND TESTS ONLY.
     ///
-    /// ⛔ Compiled only under `test` or the `vectors` feature, exactly as `wrap::seal_with_nonce`
+    /// Compiled only under `test` or the `vectors` feature, exactly as `wrap::seal_with_nonce`
     /// is and for the same reason: a production build that accepts a nonce is one that can be made
     /// to repeat one, and repeating an XChaCha20-Poly1305 nonce under one key reveals the
     /// plaintext difference — here, the NMTS key itself.

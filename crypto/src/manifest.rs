@@ -29,7 +29,7 @@
 //! fixed point to wait for. NRM-3 adds the one form that makes that expressible: an item may say
 //! "my patch is called X, in the quilt you found this document in" ([`Placement::OwnQuilt`]).
 //!
-//! ⚠ That form is only meaningful to a reader that got the document out of a quilt. A copy
+//! That form is only meaningful to a reader that got the document out of a quilt. A copy
 //! extracted to a file cannot resolve it, and this crate says so rather than guessing.
 //!
 //! [`minimum_version`] is what a writer stamps, so a document that uses no v3 form is still a v2
@@ -44,7 +44,7 @@
 //! like a correct one and the mistake surfaced years later, in a recovery, at the one moment
 //! it could not be repaired. An adversarial review of the recovery-map path found it (2026-07-29).
 //!
-//! ⛔ There is deliberately no "sort the parts by `part_index`" helper here, and a caller must
+//! There is deliberately no "sort the parts by `part_index`" helper here, and a caller must
 //! not write one: after a sort the indices `0…n-1` each appear exactly once by construction,
 //! so every permutation agrees with itself and the check proves nothing. The comparison has to
 //! be against the position the reader is about to write at. That is not hypothetical — the
@@ -89,7 +89,7 @@ use crate::wrap::{self, WrapError, AAD_RECOVERY_MAP};
 /// [`MANIFEST_VERSION_WITH_PART_INDEX`], [`MANIFEST_VERSION_WITH_OWN_QUILT`] and
 /// [`MANIFEST_VERSION_WITH_PADDING`].
 ///
-/// ⚠ **A writer stamps [`minimum_version`], not this.** See that function for why.
+/// A writer stamps [`minimum_version`], not this. See that function for why.
 pub const MANIFEST_VERSION: u32 = 5;
 
 /// The first NRM version in which `part_index` is required on every part.
@@ -221,7 +221,7 @@ pub enum ManifestError {
     /// This is not an old document. NRM-1 is the version in which the field does not exist;
     /// a document that says it is NRM-2 and then omits it is one that was altered, and the
     /// only honest response is to refuse it rather than fall back to bare array order
-    /// (RECOVERY-MANIFEST.md §2.1, second ⛔).
+    /// (RECOVERY-MANIFEST.md §2.1, second ).
     #[error("item {item_id}: the part at position {position} carries no part_index, which v{v} requires")]
     PartIndexMissing {
         /// The item's NMTS id. Never its name — names are the plaintext this format protects.
@@ -385,7 +385,7 @@ pub struct Part {
     /// "a reader must treat its array order as a claim it has not yet verified" — and the
     /// compiler makes the tool confront that instead of reading a zero.
     ///
-    /// ⚠ Do not sort an item's parts by this field. See the module docs.
+    /// Do not sort an item's parts by this field. See the module docs.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub part_index: Option<u64>,
     /// Blob ID holding this part's NCF-3 stream, in [`Part::network_name`]'s own naming.
@@ -402,7 +402,7 @@ pub struct Part {
     pub blob_id: Option<String>,
     /// Plaintext byte length of this part — the REAL bytes it contributes to the file.
     ///
-    /// ⛔ This keeps its meaning when a part is padded: it is what the reader writes out, and
+    /// This keeps its meaning when a part is padded: it is what the reader writes out, and
     /// what [`Item::parts_add_up`] sums against `size`. What the stored stream's own header
     /// says is [`Part::padded_len`], and the two are different numbers on purpose.
     pub plaintext_len: u64,
@@ -432,7 +432,7 @@ pub struct Part {
     /// stream — every byte still authenticates — and keeps the first `plaintext_len` bytes. The
     /// discarded tail is never written and never hashed.
     ///
-    /// ⚠ The SIZE of the padding is not checked against any rule. It is a user-visible choice
+    /// The SIZE of the padding is not checked against any rule. It is a user-visible choice
     /// (a coarser unit, or a number typed in), so a tool that enforced today's rule would refuse
     /// files padded under tomorrow's setting. What is checked is that the list and the sealed
     /// header agree, which is the part an attacker could otherwise move.
@@ -537,7 +537,7 @@ pub enum Placement<'a> {
     },
     /// The quilt this document itself was read out of, patch named by its identifier.
     ///
-    /// ⚠ A reader that did NOT get this document from a quilt cannot resolve this — the document
+    /// A reader that did NOT get this document from a quilt cannot resolve this — the document
     /// is describing a place relative to where it was found. That is not a defect to work around
     /// with a guess; it is a document being read somewhere it cannot mean anything.
     OwnQuilt {
@@ -585,7 +585,7 @@ pub struct Item {
     /// When the file was created and last changed, RFC 3339 — carried so a recovery can write out
     /// a folder whose files still have their dates (`docs/RECOVERY-MANIFEST.md` §2).
     ///
-    /// # ⚠ These are the only values in an item that nothing checks
+    /// # These are the only values in an item that nothing checks
     /// `name`, `size` and `dek` come out of a sealed file list; `parts` is constrained by `size`
     /// arithmetically. These two are simply what the storage layer said when the list was built.
     /// A reader may therefore STAMP them onto the files it writes — a wrong modification date
@@ -731,7 +731,7 @@ impl RecoveryManifest {
     ///    than an old one. Refusing it is what stops stripping the field from being a silent
     ///    downgrade to NRM-1's guarantees (RECOVERY-MANIFEST.md §6).
     ///
-    /// The comparison is positional and stays positional. ⛔ Do not sort first — see the module
+    /// The comparison is positional and stays positional. Do not sort first — see the module
     /// docs for what that costs.
     ///
     /// Note what this does NOT establish: that the blob listed at position `i` really holds
@@ -777,7 +777,7 @@ impl RecoveryManifest {
     /// 2. **It must be strictly larger than `plaintext_len`.** Equal is written as absence and
     ///    smaller is impossible; either way the document contradicts itself.
     ///
-    /// ⛔ What is deliberately NOT checked: how much padding there is. The amount follows a
+    /// What is deliberately NOT checked: how much padding there is. The amount follows a
     /// setting a person can change, so a rule here would refuse files padded under a setting this
     /// build has not heard of. The list-versus-header agreement is what an attacker could move,
     /// and that is checked — in the reader, against the SEALED header, not here.

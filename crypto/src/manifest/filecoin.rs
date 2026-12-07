@@ -18,7 +18,7 @@
 //! "not found" — the same answer as a blob that expired, which is the wrong story and a lost file.
 //! The version marker makes that build stop on the document instead, before a key is asked for.
 //!
-//! # ⛔ What is NOT checked here
+//! # What is NOT checked here
 //! That the PieceCID matches the bytes. The reader gets the part's NCF-3 stream from a company and
 //! the stream authenticates itself against the file key (AEAD, key commitment, placement), so a
 //! company that serves the wrong bytes is caught whatever the id says. Recomputing a piece

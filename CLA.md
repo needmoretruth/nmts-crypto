@@ -21,7 +21,7 @@ That sentence, and the account it came from, is the whole record. **No signature
 address, no form.** The same agreement covers every needmoretruth repository — not this one, all
 of them, including ones that do not exist yet — so once is enough, ever.
 
-⭐ **The description is the better place**, and it is one command either way. GitHub has no way to
+The description is the better place, and it is one command either way. GitHub has no way to
 delete a pull request, so a sentence in its description stays put; a comment can be deleted by
 whoever wrote it. Either is accepted.
 

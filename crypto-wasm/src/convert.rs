@@ -1,13 +1,13 @@
 //! The JS boundary's conversion helpers — `Uint8Array`/number in, typed Rust out.
 //!
-//! ⛔ ITS OWN FILE BECAUSE `lib.rs` HAS A CEILING (2026-09-20). `check:size` holds Rust files to
+//! Its own file because `lib.rs` has a ceiling (2026-09-20). `check:size` holds Rust files to
 //!    700 lines and `lib.rs` is far past it; the opener exports that arrived with NCF-3 §1.7 had
 //!    to live somewhere, and these helpers are what they and every other export share. This crate's
 //!    own header says it "only translates between the JS `Uint8Array`/`string` world and the
 //!    crate's typed Rust API" — this file is that translation and nothing else. No cryptography
 //!    crosses it.
 //!
-//! ⚠ NOT `#[wasm_bindgen]`. Nothing here is exported to JavaScript; these are what the exports
+//! NOT `#[wasm_bindgen]`. Nothing here is exported to JavaScript; these are what the exports
 //!   call before they touch a key, so moving them changed no export name and no byte layout.
 
 use nmts_crypto::framing::Header;

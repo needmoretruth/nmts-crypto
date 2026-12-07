@@ -9,8 +9,9 @@ code is the specification: where the two disagree, the code is wrong.
 
 ## What to know before changing anything
 
-- `docs/CRYPTO-FORMAT-NCF3.md` is the specification. Section 1 (the derivation chain) and section 5
-  (the share identity) are frozen: a change there is a new format version, not an edit.
+- `docs/CRYPTO-FORMAT-NCF3.md` is the specification. Files already stored were sealed with keys from
+  section 1 (the derivation chain), so a change there is a new format version that still opens them, not
+  an edit. Section 5 (the share identity) changes the same way, as a new identity version.
 - Every HKDF `info` string, AEAD associated data and hash prefix is listed in section 2 of that
   document. A separator that is not listed there must not be used; adding one is a documented
   addition with a test vector.

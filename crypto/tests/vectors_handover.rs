@@ -1,9 +1,9 @@
-//! Conformance fixture for the handover file and the public code file (NCF-3 §5.6, §5.7) —
-//! `tests/vectors/ncf3-handover.json`.
+//! Conformance fixture for the handover file and the public code file (NCF-4 §5.6, §5.7):
+//! `tests/vectors/ncf4-handover.json`.
 //!
-//! ⛔ ITS OWN FILE, AND `ncf3.json` IS NOT TOUCHED. That artifact is the frozen format; the handover
-//! file is a new object built from frozen parts, and mixing the two would put its cases inside the
-//! file whose promise is that nothing in it ever moves.
+//! Its own file rather than part of `ncf4.json`, because the handover file is a document format
+//! built from the share primitives and its readers are the JSON parsers of the browser and the
+//! command-line tool, which read this file and nothing else.
 //!
 //! What it pins, from three account codes and fixed nonces, so a second implementation can be held
 //! to it byte for byte:
@@ -23,13 +23,14 @@
 //! The TypeScript readers — the browser's and the command-line tool's — read this same file
 //! (`web/test/handover-vectors.test.ts`, `cli/test/handover-vectors.test.ts`).
 //!
-//! * Regenerate: `cargo test --features vectors gen_handover_fixture -- --ignored --nocapture`
+//! * Regenerate: `cargo test --release --features vectors --test vectors_handover gen_handover_fixture -- --ignored`
 //! * Verify (default under `--features vectors`): `handover_fixture_reproducible` rebuilds the
 //!   JSON in memory and asserts byte equality; `handover_fixture_holds` opens every case through
 //!   the shipped entry points.
 #![cfg(feature = "vectors")]
 
 use nmts_crypto::codes::ACCOUNT_CODE_BYTES;
+use nmts_crypto::kdf::{share_seeds_from_root, ShareSeeds};
 use nmts_crypto::share::{self, SharePayload, SharePublicKey};
 use nmts_crypto::wrap::{self, AAD_HANDOVER_PARTS, ENVELOPE_NONCE_LEN};
 use nmts_crypto::{b64, kdf, AccountCode, DerivedKeys};
@@ -55,7 +56,7 @@ fn fixture_path() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests")
         .join("vectors")
-        .join("ncf3-handover.json")
+        .join("ncf4-handover.json")
 }
 
 fn ramp<const N: usize>(start: u8) -> [u8; N] {
@@ -76,12 +77,12 @@ impl Account {
             keys: kdf::derive_from_bytes(&bytes).expect("a fixed code derives"),
         }
     }
+    /// Public code 0, the one every account has from its first sign-in.
+    fn seeds(&self) -> ShareSeeds {
+        share_seeds_from_root(&self.keys.share_id_root, 0)
+    }
     fn identity(&self) -> SharePublicKey {
-        share::public_key(
-            &self.keys.share_kem_seed,
-            &self.keys.share_auth_secret,
-            &self.keys.share_sig_seed,
-        )
+        share::public_key_at(&self.seeds(), 0)
     }
 }
 
@@ -206,9 +207,9 @@ fn build() -> Value {
     let name_ct = wrap::seal_with_nonce(&dek, &ramp(0x50), AAD_SHARE_NAME, name_doc.as_bytes());
 
     let to = recipient.identity();
-    let envelope = share::wrap_dek_for_with_randomness(
-        &sender.keys.share_auth_secret,
-        &sender.keys.share_sig_seed,
+    let envelope = share::wrap_as_with_randomness(
+        &sender.seeds(),
+        0,
         &to,
         &to.address(),
         &dek,
@@ -217,10 +218,8 @@ fn build() -> Value {
             name_ct: &name_ct,
             content_hash_ct: &hash_ct,
         },
-        &share::EnvelopeRandomness {
-            kem_eseed: &ramp(0x70),
-            envelope_nonce: &ramp(0xc0),
-        },
+        &ramp(0x70),
+        &ramp(0xc0),
     )
     .expect("wrap to a verified recipient");
 
@@ -281,7 +280,7 @@ fn build() -> Value {
         refusal("uppercase_item", NETWORK, "recipient", with(&fields, "item", json!(ITEM.to_uppercase())), "damaged",
             "the item id is compared as written and must be lowercase"),
         refusal("swapped_sender", NETWORK, "recipient", with(&fields, "sender", json!(b64::encode(&stranger.identity().to_bytes()))), "damaged",
-            "the identity carried is not the one the envelope's first 16 bytes name"),
+            "the identity carried is not the one the envelope's first 32 bytes name"),
         refusal("not_for_me", NETWORK, "stranger", file_text.clone(), "not-for-me",
             "a genuine file opened with another NMTS key"),
         refusal("newer_version", NETWORK, "recipient", with(&fields, "version", json!(2)), "unknown-version",
@@ -312,7 +311,7 @@ fn build() -> Value {
     ]);
 
     json!({
-        "note": "NCF-3 §5.6 and §5.7 conformance. Every account is derived from its code by §1; every nonce and the encapsulation randomness are fixed, so `file_text` is reproducible byte for byte. A reader opens `file_text` as `recipient` on `network` and must reach `opened`; each case in `refusals` must end in its `outcome` (format, unknown-version, network, not-for-me, damaged). `file_text.note` holds the exact note lines.",
+        "note": "NCF-4 §5.6 and §5.7 conformance. Every account is derived from its code by §1; every nonce and the encapsulation randomness are fixed, so `file_text` is reproducible byte for byte. A reader opens `file_text` as `recipient` on `network` and must reach `opened`; each case in `refusals` must end in its `outcome` (format, unknown-version, network, not-for-me, damaged). `file_text.note` holds the exact note lines.",
         "accounts": {
             "sender": sender.code,
             "recipient": recipient.code,
@@ -386,10 +385,9 @@ fn open(account: &Account, text: &str) -> Result<(String, String), &'static str>
     share::verify_address(&sender, &claimed).map_err(|_| "sender")?;
     let (name_ct, hash_ct, parts_ct) = (field("name")?, field("hash")?, field("parts")?);
     let item = doc["item"].as_str().ok_or("field")?;
-    let dek = share::unwrap_dek(
-        &account.keys.share_kem_seed,
-        &account.keys.share_auth_secret,
-        &account.keys.share_sig_seed,
+    let dek = share::unwrap_as(
+        &account.seeds(),
+        0,
         &sender,
         &envelope,
         &SharePayload {
@@ -416,7 +414,7 @@ fn open(account: &Account, text: &str) -> Result<(String, String), &'static str>
 
 /// Every case in the committed fixture, opened through the shipped entry points.
 ///
-/// ⚠ Deliberately NOT a re-run of `build()`: this walks the committed JSON and asks the crate.
+/// Deliberately not a re-run of `build()`: this walks the committed JSON and asks the crate.
 /// The format-level refusals (version, key set, base64url spelling, item case, network) are the
 /// JSON readers' — the TypeScript tests hold those; here each must at least not open as the
 /// genuine file does.

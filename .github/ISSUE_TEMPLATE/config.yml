@@ -4,8 +4,8 @@ contact_links:
     url: https://discord.gg/pcmRkVmVZk
     about: Questions, ideas, and what people are building. English or Korean. 영어와 한국어 둘 다 좋습니다.
   - name: Security problem · 보안 문제
-    url: https://nmts.me/security
-    about: Report it privately instead — email nmts@nmts.me, or use the form that needs no account.
+    url: https://needmoretruth.com/security
+    about: Report it privately instead, to security@needmoretruth.com.
   - name: NMTS itself — the service, the browser app, an account
     url: https://nmts.me/ask
     about: This repository is one part of NMTS. Anything about the running service goes here.

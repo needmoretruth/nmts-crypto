@@ -7,7 +7,6 @@ use wasm_bindgen::{prelude::*, JsError};
 
 use crate::convert::fixed;
 
-
 /// Generates a fresh 160-bit account code and returns its display string
 /// (`XXXX-XXXX-…-XXXXC`). The bytes never leave the worker except as this one-time string.
 #[wasm_bindgen]

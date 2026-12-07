@@ -1,6 +1,6 @@
 //! Public links (NCF-3 §5.8) — the five exports a browser needs to make, reopen and read one.
 //!
-//! ⛔ ITS OWN FILE BECAUSE `lib.rs` HAS A CEILING (`check:size`), as `openers` and `wallets` are.
+//! Its own file because `lib.rs` has a ceiling (`check:size`), as `openers` and `wallets` are.
 //!
 //! What crosses the boundary is exactly what the format stores or the link carries: the secret `S`
 //! (it goes into the link's `#` fragment, so the page holds it anyway), the three 104-byte

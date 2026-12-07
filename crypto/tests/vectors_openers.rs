@@ -1,6 +1,6 @@
 //! Conformance fixture for the OPENER layer (NCF-3 §1.7) — `tests/vectors/ncf3-openers.json`.
 //!
-//! ⛔ ITS OWN FILE, AND `ncf3.json` IS NOT TOUCHED. That artifact is the frozen format; this layer
+//! Its own file, and `ncf3.json` is not touched. That artifact is the frozen format; this layer
 //! is deliberately not frozen (§1.7), so mixing the two would put a re-wrappable record inside the
 //! file whose whole promise is that nothing in it ever moves.
 //!
@@ -64,7 +64,7 @@ fn nmts_key() -> [u8; ACCOUNT_CODE_BYTES] {
     core::array::from_fn(|i| 0xa0 + i as u8)
 }
 
-/// Fixed slot nonce: bytes 0x40..0x57. ⛔ A caller-supplied nonce exists ONLY here and only under
+/// Fixed slot nonce: bytes 0x40..0x57. A caller-supplied nonce exists ONLY here and only under
 /// the `vectors` feature — a production build that accepts one can be made to repeat one.
 fn slot_nonce() -> [u8; SLOT_NONCE_LEN] {
     core::array::from_fn(|i| 0x40 + i as u8)
@@ -266,7 +266,7 @@ fn opener_fixture_reproducible() {
 
 /// Every value in the fixture, re-derived through the shipped entry points.
 ///
-/// ⚠ Deliberately NOT a re-run of `build()`. That would only prove the file matches the function
+/// Deliberately NOT a re-run of `build()`. That would only prove the file matches the function
 /// that wrote it; this walks the committed JSON and asks the public API for each answer.
 #[test]
 fn opener_fixture_holds() {
@@ -354,7 +354,7 @@ fn opener_fixture_holds() {
     assert_eq!(hex::encode(slot), s["slot_hex"].as_str().unwrap());
     assert_eq!(slot.len(), SLOT_LEN);
     assert_eq!(*opener.open(&slot).expect("opens"), key);
-    // ⛔ The key must not be sitting in the slot in the clear.
+    // The key must not be sitting in the slot in the clear.
     assert!(!slot.windows(key.len()).any(|w| w == key));
 
     let n = &doc["slot_negative"];

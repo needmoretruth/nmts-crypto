@@ -26,14 +26,14 @@
 //!    test binary cannot observe its siblings' results, and a binary holding zero tests
 //!    reports `ok` in exactly the words one holding passing tests uses.
 //!
-//! ⛔ `vectors` stays OFF by default on purpose, and this test is the reason it can. The crate
+//! `vectors` stays OFF by default on purpose, and this test is the reason it can. The crate
 //!    is a path dependency of the server, of the standalone recovery tool and of the browser
 //!    WASM surface, and none of the three disables default features. Making `vectors` default
 //!    would compile the deterministic, caller-supplied-nonce constructors into all three shipped
 //!    builds — a nonce the caller chooses is exactly the thing this format must never let a
 //!    production build reach. The answer to "a bare run looks complete" is this failing test.
 //!
-//! ⚠ Presence is not conformance. Nothing here verifies a byte of the format; that is what
+//! Presence is not conformance. Nothing here verifies a byte of the format; that is what
 //!    `cargo test --features vectors` does. This test only makes the absence of that run loud.
 
 use serde_json::Value;
@@ -52,22 +52,25 @@ fn fixtures_dir() -> PathBuf {
 /// to extend.
 const FROZEN_ARTIFACT: &str = "ncf3.json";
 
-/// Floors, set a little under the measurement of 2026-08-21 (7 fixture files, 36 cases in the
+/// Floors, set a little under the measurement of 2026-12-05 (14 fixture files, 19 cases in the
 /// frozen artifact). A floor is what separates "judged everything and it was fine" from
-/// "judged nothing and said ok" — the failure this whole file exists to prevent.
-const MIN_FIXTURES: usize = 6;
-const MIN_CASES: usize = 32;
+/// "judged nothing and said ok", the failure this whole file exists to prevent. The frozen
+/// artifact held 36 cases until sharing moved to NCF-4 on 2026-12-05 and its X-Wing, ML-DSA-44,
+/// share and address groups left with it; NCF-4's cases are in `ncf4.json`.
+const MIN_FIXTURES: usize = 12;
+const MIN_CASES: usize = 17;
 /// Below this a JSON file cannot be carrying vectors, whatever its name says.
 const MIN_FIXTURE_BYTES: u64 = 1024;
-/// `ncf3.json` is about 119 KiB. Anything near this floor has been truncated or emptied.
-const MIN_FROZEN_BYTES: u64 = 50_000;
+/// `ncf3.json` is about 20 KiB since 2026-12-05. Anything near this floor has been truncated or
+/// emptied.
+const MIN_FROZEN_BYTES: u64 = 15_000;
 
 /// The crate-level gate the conformance binaries carry. The set of suites is DERIVED by looking
 /// for this line, never listed by name: a file that stops carrying it — feature renamed, name
 /// mistyped, file deleted — drops out of the set, which is how a silently re-gated suite becomes
 /// a failure instead of a shorter run.
 ///
-/// ⚠ Matched as a WHOLE LINE on purpose. This file quotes the same string in its own header, and
+/// Matched as a WHOLE LINE on purpose. This file quotes the same string in its own header, and
 /// a substring search would count the guard as one of the suites it is supposed to be guarding.
 const SUITE_GATE: &str = "#![cfg(feature = \"vectors\")]";
 
@@ -197,7 +200,7 @@ fn conformance_vectors_are_present_and_the_suite_actually_ran() {
     let (suites, runnable) = gated_suites();
 
     // The floors, printed as well as asserted — on failure this line is what says how far a
-    // count fell, and `--nocapture` shows it on a green run.
+    // count fell, and `--nocapture` shows it on a passing run.
     println!(
         "conformance guard: judged {} fixture files, {cases_in_frozen} cases in {FROZEN_ARTIFACT}, \
          {suites} gated suites carrying {runnable} runnable tests",

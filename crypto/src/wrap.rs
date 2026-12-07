@@ -29,7 +29,7 @@
 //! The commitment removes it: a ciphertext now names exactly one key, and because the nonce and
 //! the AAD are inputs to the derivation, exactly one nonce and one role as well.
 //!
-//! ⚠ **The reader must check the commitment BEFORE decrypting**, in constant time, and must
+//! The reader must check the commitment BEFORE decrypting, in constant time, and must
 //! report a mismatch as the same error as a failed tag. Distinguishing them tells an attacker
 //! which half of a guess was right.
 //!
@@ -277,7 +277,7 @@ pub fn unwrap_dek(
     Ok(dek)
 }
 
-// ⛔ `encrypt_name` · `decrypt_name` · `encrypt_meta` · `decrypt_meta` LIVED HERE UNTIL 2026-08-22
+// `encrypt_name` · `decrypt_name` · `encrypt_meta` · `decrypt_meta` lived here until 2026-08-22
 //    when a sweep for dead names found them. Four public functions, each one line, each a
 //    `seal`/`open` with a fixed AAD — and NOTHING IN THE PRODUCT CALLED THEM. The browser seals a
 //    name through the generic
@@ -286,7 +286,7 @@ pub fn unwrap_dek(
 //    build theirs from `seal_with_nonce` + the AAD. Their only callers were this crate's own tests,
 //    which therefore exercised a path no user's bytes ever take.
 //
-//    ⭐ THE COST OF KEEPING THEM WAS NOT THE TWO LINES. It was the VERB. This crate's vocabulary is
+//    The cost of keeping them was not the two lines. It was the VERB. This crate's vocabulary is
 //    `seal`/`open` for the envelope and `encrypt`/`decrypt` for the streaming file cipher — the
 //    line `wrap.rs` draws in its own header. Four `encrypt_*` names inside `wrap` erased that line
 //    for anybody reading the published crate to audit it, which is the one thing the published

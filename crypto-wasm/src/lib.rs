@@ -11,23 +11,19 @@
 //!
 //! Byte layouts crossing the boundary — the authority is `docs/CRYPTO-FORMAT-NCF3.md`, and every
 //! number below is repeated in code as a named constant rather than a literal:
-//! * `kdf_derive` returns **320 bytes**; the field-by-field layout is on that function, which is
-//!   the one place it is written down. NCF-3 replaced NCF-1/NCF-2 outright, so this is not an
-//!   additive tail on an older buffer — reading it by any older offset table yields the wrong
-//!   secret, silently. Everything except `account_id` and `share_address` must never leave the
-//!   crypto worker.
+//! * `kdf_derive` returns 352 bytes; the field-by-field layout is on that function, which is
+//!   the one place it is written down. Everything except `account_id` and `share_address` must
+//!   never leave the crypto worker.
 //! * envelope = `nonce(24) || key_commitment(32) || XChaCha20-Poly1305(ct||tag)`; a wrapped DEK
-//!   is **104** bytes (§3.1). The commitment is what makes an envelope open under exactly one
+//!   is 104 bytes (§3.1). The commitment is what makes an envelope open under exactly one
 //!   key rather than merely authenticate (§3.2, defect A5).
 //! * an NCF-3 stream = `header(72) || chunks…` (§4.1). The header carries the part's PLACE in
 //!   its file (`part_index` of `part_total`) and the stream's key commitment, and it is inside
 //!   every chunk's AAD — so a part decrypted in a position its header does not claim fails to
 //!   authenticate instead of producing the wrong bytes (defect A4).
-//! * a share identity is **4989** bytes — `version(1) || derivation_index(4) || pk_sig(1312) ||
-//!   key_epoch(4) || pk_kem(1216) || pk_auth(32) || self_sig(2420)` — and a share envelope is
-//!   **1240** (§5.1, §5.2a, §5.4). The address fingerprints only the 1316-byte ROOT
-//!   (`derivation_index || pk_sig`); the self-signature is what binds the rest of the bundle to
-//!   it, so the two working keys can be replaced one day without the address moving.
+//! * a share identity is 38,781 bytes, a share envelope 1,801 and an address 32 (NCF-4 §5,
+//!   `share_ids.rs`). The address fingerprints only the identity's root (`derivation_index || composite pk`); the
+//!   self-signature binds the rest.
 //! * streaming: the `StreamEncryptor`/`StreamDecryptor` classes emit/consume raw chunk
 //!   bytes incrementally; `stream_decrypt_chunk` decrypts ONE chunk for random access and
 //!   REQUIRES the caller to state which part it thinks it is reading (§4.1 — a lone chunk
@@ -54,10 +50,10 @@ use nmts_crypto::{b64, kdf, manifest, share, wrap};
 use sha2::{Digest, Sha256};
 use wasm_bindgen::{prelude::*, JsError};
 
-// ⛔ SIBLING FILES BECAUSE THIS ONE HAS A CEILING (2026-09-20 · `check:size`), not because the
-//    surface is split: `convert` holds the JS-boundary helpers, `openers` §1.7, `codes` the account
-//    code and phrase, `wallets` §1.4 · §1.9, `links` the public link (§5.8), `share_ids` the numbered
-//    identities (§5.9). Exports go by symbol, so a module never changes a JavaScript name or shape.
+// The sibling files exist because this one has a size ceiling (2026-09-20, `check:size`), not because
+// the surface is split: `convert` holds the JS-boundary helpers, `openers` §1.7, `codes` the account
+// code and phrase, `wallets` §1.4 and §1.9, `links` the public link (§5.8), `share_ids` sharing
+// (NCF-4 §5). Exports go by symbol, so a module never changes a JavaScript name or shape.
 pub mod codes;
 mod convert;
 pub mod links;
@@ -65,44 +61,41 @@ pub mod openers;
 pub mod share_ids;
 pub mod wallets;
 
-use convert::{canonical_item_id, fixed, js_int_u32, js_int_u64, parse_header, u64_to_js};
+use convert::{fixed, js_int_u32, js_int_u64, parse_header, u64_to_js};
 
 // ---------------------------------------------------------------------------------------
 // Key derivation (NCF-3 §1)
 // ---------------------------------------------------------------------------------------
 
 /// Total length of the [`kdf_derive`] output.
-pub const KDF_DERIVE_LEN: usize = 320;
+pub const KDF_DERIVE_LEN: usize = 352;
 
 /// Derives the account keys from the 20 raw account-code bytes (NCF-3 §1).
 ///
-/// Returns one concatenated buffer (`KDF_DERIVE_LEN` = 320 bytes) the caller slices:
+/// Returns one concatenated buffer (`KDF_DERIVE_LEN` = 352 bytes) the caller slices:
 /// ```text
-///   0.. 16  account_id         public — the server's lookup key
-///  16.. 48  auth_secret        secret — sent to the server over TLS at login
-///  48.. 80  data_key           secret — wraps every file DEK; NEVER leaves the worker
-///  80..112  file_list_key      secret — opens the sealed drive index, and nothing else
-/// 112..144  share_kem_seed     secret — X-Wing seed for private sharing (NCF-3 §5.1)
-/// 144..176  share_auth_secret  secret — proves this account SENT a share (NCF-3 §5.5)
-/// 176..208  wallet_root        secret — parent of EVERY wallet, including the first
-/// 208..224  share_address      public — the address a user hands out to be shared with
-/// 224..256  share_sig_seed     secret — ML-DSA-44 seed; its key IS the identity root (§5.2a)
-/// 256..288  ai_account_root    secret — parent of every AI-account code (§1.5, the product rule of 2026-09-06)
-/// 288..320  share_id_root      secret — parent of share identities 1 and up (§5.9, 2026-09-23)
+///   0.. 16  account_id         public, the server's lookup key
+///  16.. 48  auth_secret        secret, sent to the server over TLS at login
+///  48.. 80  data_key           secret, wraps every file DEK and never leaves the worker
+///  80..112  file_list_key      secret, opens the sealed drive index and nothing else
+/// 112..176  zero               held NCF-3's share KEM seed and auth secret until 2026-12-05
+/// 176..208  wallet_root        secret, parent of every wallet, including the first
+/// 208..256  zero               held NCF-3's 16-byte address and share signing seed until 2026-12-05
+/// 256..288  ai_account_root    secret, parent of every AI-account code (§1.5)
+/// 288..320  share_id_root      secret, parent of every share identity, 0 included (NCF-4 §5.1)
+/// 320..352  share_address      public, code 0's 32-byte address (NCF-4 §5.2), what a user hands out first
 /// ```
-/// Every secret region above must be retained inside the crypto worker and never cross the
-/// postMessage boundary.
+/// Every secret region above stays inside the crypto worker and never crosses the postMessage
+/// boundary.
 ///
-/// ⚠ **This layout only ever grows at the TAIL**: `ai_account_root` was appended on 2026-09-06 and
-/// `share_id_root` on 2026-09-23 under that rule. `share_sig_seed` was appended in 2026-08-02
-/// rather than filed beside the other two share secrets, where it would read better, because
-/// inserting it there would shift `wallet_root` and `share_address` and every constant on the
-/// JS side would be silently wrong about which 32 bytes it was holding. Readability loses to
-/// that, every time.
+/// The layout only grows at the tail, and retired regions are zeroed rather than closed up:
+/// moving `wallet_root` or `share_id_root` would leave any reader with an older offset table
+/// holding the wrong 32 bytes with nothing to tell it so, while a zeroed region read by such a
+/// reader yields an address or key that matches nothing and fails loudly.
 ///
-/// `share_address` is included even though it is not an HKDF output: since NCF-3 it is the
-/// FINGERPRINT of the share identity's root (§5.2), and computing it here means the browser never
-/// has to decide for itself which key an address belongs to.
+/// `share_address` is included even though it is not an HKDF output: it is the fingerprint of
+/// code 0's identity root (one composite key generation, no signature), and computing it here
+/// means the browser never decides for itself which key an address belongs to.
 #[wasm_bindgen]
 pub fn kdf_derive(code_bytes: &[u8]) -> Result<Vec<u8>, JsError> {
     let cb: [u8; 20] = fixed(code_bytes, "code_bytes")?;
@@ -112,13 +105,13 @@ pub fn kdf_derive(code_bytes: &[u8]) -> Result<Vec<u8>, JsError> {
     out.extend_from_slice(&keys.auth_secret[..]);
     out.extend_from_slice(&keys.data_key[..]);
     out.extend_from_slice(&keys.file_list_key[..]);
-    out.extend_from_slice(&keys.share_kem_seed[..]);
-    out.extend_from_slice(&keys.share_auth_secret[..]);
+    out.extend_from_slice(&[0u8; 64]);
     out.extend_from_slice(&keys.wallet_root[..]);
-    out.extend_from_slice(share::address_for(&keys.share_sig_seed).as_bytes());
-    out.extend_from_slice(&keys.share_sig_seed[..]);
+    out.extend_from_slice(&[0u8; 48]);
     out.extend_from_slice(&keys.ai_account_root[..]);
     out.extend_from_slice(&keys.share_id_root[..]);
+    let code0 = kdf::share_seeds_from_root(&keys.share_id_root, 0);
+    out.extend_from_slice(share::address_at(&code0.sig, 0).as_bytes());
     debug_assert_eq!(out.len(), KDF_DERIVE_LEN);
     Ok(out)
 }
@@ -142,7 +135,7 @@ pub fn device_wrap_key(passphrase: &[u8], salt: &[u8]) -> Result<Vec<u8>, JsErro
 /// The ACCOUNT CODE of AI account number `index` (1-based) from the 32-byte `ai_account_root`
 /// (NCF-3 §1.5), in the same display form `account_code_generate` returns.
 ///
-/// ⛔ It takes the ROOT rather than the parent's code for the same reason `wallet_seed_for` does:
+/// It takes the root rather than the parent's code for the same reason `wallet_seed_for` does:
 /// the browser derives once at sign-in and keeps only the roots, so by the time somebody asks for
 /// an AI account the account code is long gone from memory and re-running Argon2id would mean
 /// asking them to type it again.
@@ -163,165 +156,19 @@ pub fn derive_ai_account_code(ai_account_root: &[u8], index: f64) -> Result<Stri
 }
 
 // ---------------------------------------------------------------------------------------
-// Private person-to-person sharing (NCF-3 §5)
+// Share addresses (NCF-4 §5.2); the rest of sharing is in `share_ids`
 // ---------------------------------------------------------------------------------------
 
-/// The 4989-byte PUBLIC share identity, built from the three secrets at `kdf_derive` bytes
-/// 112..176 and 224..256 (KEM seed, auth secret, signing seed).
-///
-/// Layout: `version(1) || derivation_index(4) || pk_sig(1312) || key_epoch(4) || pk_kem(1216) ||
-/// pk_auth(32) || self_sig(2420)`. This is the only part of the identity the server holds, the
-/// address is the fingerprint of its ROOT, and the self-signature is what makes every key after
-/// the root attributable to that address (NCF-3 §5.2a).
-///
-/// ⚠ The bytes are the same on every device the account code is entered on — deterministic
-/// signing, never hedged — which is what lets the server hold one bundle per account
-/// first-writer-wins without rejecting the account's own second device.
-#[wasm_bindgen]
-pub fn share_public_key(
-    share_kem_seed: &[u8],
-    share_auth_secret: &[u8],
-    share_sig_seed: &[u8],
-) -> Result<Vec<u8>, JsError> {
-    let kem: [u8; 32] = fixed(share_kem_seed, "share_kem_seed")?;
-    let auth: [u8; 32] = fixed(share_auth_secret, "share_auth_secret")?;
-    let sig: [u8; 32] = fixed(share_sig_seed, "share_sig_seed")?;
-    Ok(share::public_key(&kem, &auth, &sig).to_bytes().to_vec())
-}
-
-/// The sender address an envelope CLAIMS, so the caller knows whose identity to fetch.
-///
-/// ⚠ A claim, not a fact, until `share_unwrap_dek` succeeds — the address is bound into the
-/// wrapping key, so an envelope that opens is one whose claim was true.
-#[wasm_bindgen]
-pub fn share_claimed_sender(envelope: &[u8]) -> Result<Vec<u8>, JsError> {
-    share::claimed_sender(envelope)
-        .map(|a| a.as_bytes().to_vec())
-        .map_err(|e| JsError::new(&e.to_string()))
-}
-
-/// The 16-byte share ADDRESS a published identity fingerprints to (NCF-3 §5.2).
-///
-/// ⚠ **It parses the whole bundle first**, which means an identity whose self-signature does not
-/// verify, whose version is unknown, or whose X25519 halves are degenerate has no address at all
-/// as far as this function is concerned — it throws instead of returning one. Returning an address
-/// for a bundle nothing vouches for would be handing the caller a value that looks checkable and
-/// is not.
-///
-/// Exposed so the browser can show a sender WHY a share was refused: the address it looked up and
-/// the address the returned identity actually belongs to are different values, and saying so is
-/// more useful than "failed".
-#[wasm_bindgen]
-pub fn share_address_of(recipient_public: &[u8]) -> Result<Vec<u8>, JsError> {
-    let pk = share::SharePublicKey::from_bytes(recipient_public)
-        .map_err(|e| JsError::new(&e.to_string()))?;
-    Ok(pk.address().as_bytes().to_vec())
-}
-
-/// Wraps a file DEK for ONE recipient, given the public key the server returned AND the address
-/// the sender was actually given.
-///
-/// ⚠ **Both arguments are required on purpose.** The key is checked against the address before
-/// anything is encrypted to it, so a server that substitutes its own key is refused here rather
-/// than silently handed a readable DEK (NCF-3 §5.2, defect A1). There is deliberately no
-/// two-argument form.
-///
-/// ⚠ **The last three arguments are the row this envelope will be stored in** — the item id and
-/// the already-sealed name and content digest — and they are required for the same kind of reason
-/// (NCF-3 §5.3, defect A6). They are hashed into the wrapping key, so an envelope kept next to
-/// different columns stops opening. **This therefore has to be called AFTER `share_seal_name` and
-/// the re-sealed digest, not before.**
-///
-/// Returns the 1240-byte share envelope (`sender_address(16) || kem_ciphertext(1120) || sealed
-/// DEK(104)`). A fresh encapsulation is drawn per call, so wrapping the same DEK for the same
-/// recipient twice produces unrelated bytes — the server cannot tell two shares went to the same
-/// person.
-// Eight arguments, and every one of them is load-bearing: two sender secrets, the recipient's
-// identity AND the address it must fingerprint to (the pair is the A1 check), the DEK, and the
-// three columns the envelope is bound to (the A6 check). Grouping them into a struct would only
-// move the list, because `wasm_bindgen` cannot carry one across the JS boundary.
-#[allow(clippy::too_many_arguments)]
-#[wasm_bindgen]
-pub fn share_wrap_dek(
-    sender_auth_secret: &[u8],
-    sender_sig_seed: &[u8],
-    recipient_public: &[u8],
-    recipient_address: &[u8],
-    dek: &[u8],
-    item_id: &str,
-    name_share_ct: &[u8],
-    content_hash_share_ct: &[u8],
-) -> Result<Vec<u8>, JsError> {
-    let recipient = share::SharePublicKey::from_bytes(recipient_public)
-        .map_err(|e| JsError::new(&e.to_string()))?;
-    let auth: [u8; 32] = fixed(sender_auth_secret, "sender_auth_secret")?;
-    let sig: [u8; 32] = fixed(sender_sig_seed, "sender_sig_seed")?;
-    let addr: [u8; 16] = fixed(recipient_address, "recipient_address")?;
-    let d: [u8; 32] = fixed(dek, "dek")?;
-    let id = canonical_item_id(item_id);
-    let payload = share::SharePayload {
-        item_id: id.as_bytes(),
-        name_ct: name_share_ct,
-        content_hash_ct: content_hash_share_ct,
-    };
-    share::wrap_dek_for(
-        &auth,
-        &sig,
-        &recipient,
-        &share::ShareAddress(addr),
-        &d,
-        &payload,
-    )
-    .map_err(|e| JsError::new(&e.to_string()))
-}
-
-/// Unwraps a share envelope addressed to us, returning the 32-byte file DEK.
-///
-/// An envelope meant for somebody else fails exactly like a tampered one — the recipient's key is
-/// bound into the wrapping key, so there is nothing to tell the two cases apart. Since NCF-3 §5.3
-/// the same is true of an envelope stored beside a substituted name, digest or item id: the row is
-/// bound in too, and a rewritten row is indistinguishable from a forged envelope.
-// Eight arguments, for the same reason as `share_wrap_dek` above: three recipient secrets (the
-// signing seed is needed to recompute our own identity root, which the wrapping key is bound to),
-// the sender's identity, the envelope, and the three columns it arrived beside.
-#[allow(clippy::too_many_arguments)]
-#[wasm_bindgen]
-pub fn share_unwrap_dek(
-    share_kem_seed: &[u8],
-    share_auth_secret: &[u8],
-    share_sig_seed: &[u8],
-    sender_public: &[u8],
-    envelope: &[u8],
-    item_id: &str,
-    name_share_ct: &[u8],
-    content_hash_share_ct: &[u8],
-) -> Result<Vec<u8>, JsError> {
-    let kem: [u8; 32] = fixed(share_kem_seed, "share_kem_seed")?;
-    let auth: [u8; 32] = fixed(share_auth_secret, "share_auth_secret")?;
-    let sig: [u8; 32] = fixed(share_sig_seed, "share_sig_seed")?;
-    let sender = share::SharePublicKey::from_bytes(sender_public)
-        .map_err(|e| JsError::new(&e.to_string()))?;
-    let id = canonical_item_id(item_id);
-    let payload = share::SharePayload {
-        item_id: id.as_bytes(),
-        name_ct: name_share_ct,
-        content_hash_ct: content_hash_share_ct,
-    };
-    let dek = share::unwrap_dek(&kem, &auth, &sig, &sender, envelope, &payload)
-        .map_err(|e| JsError::new(&e.to_string()))?;
-    Ok(dek[..].to_vec())
-}
-
-/// The display form of a share address (`kdf_derive` bytes 208..224):
-/// `XXXXXXXXX-XXXXXXXXX-XXXXXXXXC` — Crockford Base32 with a trailing check symbol.
+/// The display form of a 32-byte share address (`kdf_derive` bytes 320..352): nine groups,
+/// `XXXXXX-XXXXXX-…-XXXXC`, Crockford Base32 with a trailing check symbol.
 #[wasm_bindgen]
 pub fn share_address_display(share_address: &[u8]) -> Result<String, JsError> {
-    let a: [u8; 16] = fixed(share_address, "share_address")?;
+    let a: [u8; share::SHARE_ADDRESS_LEN] = fixed(share_address, "share_address")?;
     Ok(share::ShareAddress(a).display())
 }
 
-/// Parses a user-entered share address (any spacing/case) back to its 16 bytes, verifying the
-/// check symbol. A typo fails HERE, in the browser, before any lookup reaches the server.
+/// Parses a user-entered share address (any spacing or case) back to its 32 bytes, verifying the
+/// check symbol. A typo fails here, in the browser, before any lookup reaches the server.
 #[wasm_bindgen]
 pub fn share_address_parse(input: &str) -> Result<Vec<u8>, JsError> {
     let addr = share::ShareAddress::parse(input).map_err(|e| JsError::new(&e.to_string()))?;
@@ -739,7 +586,7 @@ pub fn header_part_total(header: &[u8]) -> Result<f64, JsError> {
 /// (NCF-3 §4.1, defect A4). `headers` is the parts' headers CONCATENATED in the order they
 /// will be decrypted — `part_total × 72` bytes.
 ///
-/// ⚠ Order is the whole point: the check is "the i-th header says part i", not "every index
+/// Order is the whole point: the check is "the i-th header says part i", not "every index
 /// appears once". Sorting the parts by their own claimed index before calling this would make
 /// it pass on any permutation, which is exactly the attack it exists to catch. Pass them in
 /// the order the download will actually consume, straight from the server's list.

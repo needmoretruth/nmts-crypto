@@ -1,0 +1,55 @@
+[package]
+name = "nmt-crypto"
+version = "1.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "The NMT ecosystem's one cryptography standard (STANDARD.md): the hybrid KEM, the two-family identity signature, and the hash, KDF, AEAD and password choices every product uses."
+
+# Products carry a byte-identical copy of this crate, written by `node ~/nmt/kit/bin/kit.mjs sync`.
+# Edit it in ~/nmt/kit only; `kit.mjs check` fails in each product on any difference.
+#
+# Every primitive comes from a maintained library; this crate implements none. What it adds is the choice (which
+# primitive, which level), the two standard compositions the choice needs (the CFRG hybrid KEM's combiner and the
+# both-must-verify identity signature), and the known-answer vectors that pin the bytes. STANDARD.md says why each.
+
+[features]
+default = []
+# Deterministic constructors for the known-answer tests and for a product's own conformance vectors. A production
+# build never enables it: every encapsulation and every nonce there comes from the operating system.
+vectors = []
+
+[dependencies]
+# ML-KEM-1024 (FIPS 203), the post-quantum half of the KEM. RustCrypto; its own tests run the NIST ACVP and
+# Wycheproof vectors. `from_seed` is FIPS 203 KeyGen_internal(d, z) and `encapsulate_deterministic` is
+# Encaps_internal(m), the two entry points the CFRG construction is written against.
+ml-kem = { version = "0.3.4", default-features = false, features = ["zeroize"] }
+# P-384, the classical half (NIST SP 800-186; CNSA 1.0's curve). RustCrypto, same maintainers; ECDH from the same
+# crate gives the x-coordinate the draft names as the group's shared secret.
+p384 = { version = "0.14", default-features = false, features = ["arithmetic", "ecdh"] }
+# SHAKE-256 expands a seed and SHA3-256 combines the two secrets, exactly as the CFRG draft names them.
+sha3 = { version = "0.11", default-features = false }
+# ML-DSA-87 (FIPS 204), the lattice half of the identity signature. Only the deterministic variant is called.
+ml-dsa = { version = "0.1.2", default-features = false, features = ["alloc", "zeroize"] }
+# SLH-DSA-SHA2-256s (FIPS 205), the hash-based half. A different family from ML-DSA, and SHA-2 rather than the
+# SHAKE that ML-DSA and ML-KEM use, so one broken hash family does not take both halves.
+# Default features: its `alloc` alone does not build (it needs `pkcs8/alloc`, which only the default turns on).
+slh-dsa = { version = "0.2.0", features = ["zeroize"] }
+# The operating system's generator (WebCrypto in a browser, when the product enables getrandom's `js`).
+getrandom = { version = "0.2", default-features = false }
+zeroize = { version = "1", default-features = false }
+
+[dev-dependencies]
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# A second, unrelated SLH-DSA implementation (IntegrityChain). Tests only: the same seeds must give the same keys and
+# the same deterministic signature in both, and each must accept the other's signature.
+fips205 = "0.5"
+rand_core = "0.6"
+# The timing example measures the standard Argon2id set beside the 19 MiB one the games used.
+argon2 = "0.5"
+
+[[test]]
+name = "kem"
+required-features = ["vectors"]

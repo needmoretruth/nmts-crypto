@@ -45,3 +45,5 @@ sha2 = "0.10"
 # nmts-crypto; only the private chunk-seal loop (which the crypto crate cannot expose without its
 # forbidden `vectors` feature) is mirrored here. See the safety note on `resumeFromHeader`.
 chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
+# Builds the NCF-4 seed struct from the 96 bytes the worker passes back (share4.rs); wipes them on drop.
+zeroize = "1"

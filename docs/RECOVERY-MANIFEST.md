@@ -1,6 +1,6 @@
 # NMTS Recovery Manifest v2 (NRM-2)
 
-> **Status: LIVE AND STILL EVOLVING.** ⛔ The freeze this block used to announce — "the format
+> **Status: LIVE AND STILL EVOLVING.** The freeze this block used to announce — "the format
 > freezes at the first mainnet mirror write" — did not happen. NMTS moved to mainnet on 2026-08-02
 > and the format has moved three times since: NRM-3 (2026-08-17), NRM-4 (2026-08-18) and NRM-5
 > (2026-09-24), all recorded in §6.
@@ -11,17 +11,17 @@
 > Decided 2026-07-08; the v2 bump followed on 2026-07-29. Companion section:
 > **[`CRYPTO-FORMAT-NCF3.md`](CRYPTO-FORMAT-NCF3.md) §3** (the envelope this document's §1 uses).
 >
-> ⚠ **`v` is 2 as of 2026-07-29.** Every part now carries `part_index` and §2.1 states what a reader
+> `v` is 2 as of 2026-07-29. Every part now carries `part_index` and §2.1 states what a reader
 > MUST do with it. NRM-1 lists stay readable — see §6 for what changed, and for exactly what an NRM-1
 > list can and cannot promise a reader that an NRM-2 list can.
 >
-> ⚠ **The newest form is NRM-5 (2026-09-24): a part stored on Filecoin (NMTS Heavy)**, with
+> The newest form is NRM-5 (2026-09-24): a part stored on Filecoin (NMTS Heavy), with
 > `chain` and `copies`. The one before it is NRM-4 (2026-08-18): `padded_len`, a part sealed larger
-> than the bytes it holds. ⛔ A document still claims the version its CONTENTS need —
+> than the bytes it holds. A document still claims the version its CONTENTS need —
 > `minimum_version` — so a list with no Filecoin part and no padding is still a v2 document and
 > opens in every tool ever shipped. §2.4 and §2.2 are the fields and §6 is what changed.
 >
-> ⚠ **The JSON schema in §2 was unchanged by NCF-3; the ENCRYPTION in §1 was not.** NCF-3 replaced NCF-1
+> The JSON schema in §2 was unchanged by NCF-3; the ENCRYPTION in §1 was not. NCF-3 replaced NCF-1
 > and NCF-2 outright on 2026-07-29 and renamed this envelope's AAD, so §1 and the sealed-hash note in
 > §2 were corrected on that date. Anything below still saying "frozen NCF-1" would be describing a
 > document that no longer binds anyone.
@@ -47,7 +47,7 @@ exists for. A product that counted it as durability would be measuring the wrong
 ## 1. Encryption (inherits NCF-3)
 
 - The manifest is UTF-8 JSON encrypted as **one NCF-3 §3 envelope**: `E(dataKey, "nmts/v3/recovery-map", utf8(json))`.
-  ⚠ **The AAD was renamed** from `nmts/v1/recovery-manifest` (NCF-3 §2.4: three different objects were
+  The AAD was renamed from `nmts/v1/recovery-manifest` (NCF-3 §2.4: three different objects were
   all called "manifest", and this one is the offline recovery LIST). The live constant is
   `AAD_RECOVERY_MAP` in `crypto/src/wrap.rs`.
 - The envelope also gained a 32-byte key commitment (NCF-3 §3.2), so its overhead is
@@ -158,7 +158,7 @@ exists for. A product that counted it as durability would be measuring the wrong
   so this is the field that points the tool at an aggregator. It is a NAME (`"walrus"`), not a code:
   whoever parses this document may be doing so years from now with none of our code beside them, and a
   bare `1` is not something a stranger can look up. Codes and names are registered together in
-  `CRYPTO-FORMAT-NCF2.md` §6 — ⚠ **deliberately still NCF-2**: NCF-3 does not carry a storage-network
+  `CRYPTO-FORMAT-NCF2.md` §6 — deliberately still NCF-2: NCF-3 does not carry a storage-network
   registry, so §6 of that superseded document remains the only written one.
   **Absent means `"walrus"`** — a fact rather than a fallback: every manifest written before this field
   existed describes bytes on the only network NMTS could write to. Readers must resolve it that way
@@ -187,7 +187,7 @@ program**, **where is the format written down**, and **which chain do these blob
 The whole block is a few hundred bytes and the document is sealed, so none of it is visible to
 anyone without the account code. Measured: **449 bytes** for `meta` (whitespace stripped) plus
 **73 bytes** per item for the two dates.
-⚠ **Where those bytes land is not the same for every copy.** The three artefacts a person keeps on
+Where those bytes land is not the same for every copy. The three artefacts a person keeps on
 their own device are not uploaded, so there the cost is zero. The SAME sealed document is also
 written as the storage-network copy (§4), and there it is billed per byte along with the files it
 rides with. It is carried there anyway, because that copy is the one somebody fetches with an
@@ -208,7 +208,7 @@ account code and nothing else — no device, no screen, no other context at all.
   recognise has no other way to notice it read 400 of 412 files. A reader that finds a disagreement
   SAYS so and continues.
 - **Every field is a CLAIM, and every field is optional.** They are strings the writing build
-  printed about itself and about other programs. A URL can die and a repository can move. ⛔ A
+  printed about itself and about other programs. A URL can die and a repository can move. A
   reader must never REQUIRE any of them, and must never refuse a document for what they say.
 - **`created_at` / `updated_at` on an item are the only values in it that nothing checks.** `name`,
   `size` and `dek` come out of a sealed file list; `parts` is constrained by `size` arithmetically.
@@ -217,7 +217,7 @@ account code and nothing else — no device, no screen, no other context at all.
   restored folder usable — and MUST NOT order, compare, or decide anything with them. `seq` orders
   the chain, exactly as before.
 
-⛔ **None of this moved the version, and it must not.** Every field is additive and its absence
+None of this moved the version, and it must not. Every field is additive and its absence
 changes no meaning, so `nmts-recovery` 0.1.0 and 0.2.x read a document carrying the block exactly
 as they read one without it. That is not a hope: neither reader sets `serde(deny_unknown_fields)`.
 A bump would have been the opposite of a favour — the version numbers are CEILINGS in every
@@ -248,18 +248,18 @@ For each item, a reader assembling a file MUST, for every position `i` from `0` 
 4. check `parts[i].plaintext_len` against the header's own length, and refuse on a mismatch;
 5. write the plaintext at that position, and **only after** steps 2–4 have passed for it.
 
-⛔ **A reader MUST NOT sort `parts` by `part_index` before performing check 2.** Sorting first makes
+A reader MUST NOT sort `parts` by `part_index` before performing check 2. Sorting first makes
 every permutation pass, because after a sort the indices `0…n-1` each appear exactly once by
 construction and the check compares a list against itself. The check has to compare the sealed value
 against **the position the reader is about to write at**, which is the only quantity in the
 comparison the reader chose. This is not hypothetical: the equivalent defect existed in the browser
 download path in this codebase and had to be fixed there first.
 
-⛔ **A reader MUST NOT treat a missing `part_index` in a `v: 2` document as "not recorded".** In
+A reader MUST NOT treat a missing `part_index` in a `v: 2` document as "not recorded". In
 NRM-1 the field does not exist and its absence carries no information; in NRM-2 every part has one,
 so a part without it is a document that was altered, not an old one. Refuse the item.
 
-⚠ **What a writer can and cannot check.** The browser writes this list from the server's own dump of
+What a writer can and cannot check. The browser writes this list from the server's own dump of
 the storage layer and never fetches a blob while doing so, so it can only check the list against
 itself and against the sealed file list: that the numbering is a complete `0…n-1` run, and that the
 lengths add up to `size`. It cannot check that the blob listed at position `i` really holds part `i`
@@ -312,7 +312,7 @@ relying on it (NMTS's own download path does) must be given the real lengths ano
 **A reader MUST REFUSE** a `padded_len` in a document declaring `v` below 4, and one that is not
 strictly greater than `plaintext_len`. Both are contradictions with no reading a parser may pick.
 
-⛔ **What is deliberately NOT checked: how much padding there is.** The amount follows a setting a
+What is deliberately NOT checked: how much padding there is. The amount follows a setting a
 person can change — a coarser unit, or a number typed in — so a tool that enforced today's rule
 would refuse files padded under tomorrow's setting. What is checked is that the list and the sealed
 header agree, which is the part somebody else could move.
@@ -342,12 +342,12 @@ three numbers under which each company proves on chain that it holds the piece.
    ["serviceURL"])` through a JSON-RPC `eth_call` — and try `{serviceURL}/piece/{blob_id}`;
 3. hand the bytes to the same NCF-3 checks as a Walrus part (§2.1 steps 3–5, §2.2).
 
-⛔ **A reader need not recompute the PieceCID.** The stream authenticates itself against the file
+A reader need not recompute the PieceCID. The stream authenticates itself against the file
 key (AEAD, key commitment, sealed placement), so wrong bytes are refused whatever their id is.
 Recomputing a piece commitment would be a second check on the same bytes, and a hash tree over up
 to 512 MiB in every reader.
 
-⚠ **`retrieval_url` is a HINT, like `meta.storage.aggregators`**: a company can move. The registry
+`retrieval_url` is a HINT, like `meta.storage.aggregators`: a company can move. The registry
 on `chain` is where its current address is kept, which is why `provider_id` and `chain` are
 required and the URL alone is not enough.
 
@@ -438,26 +438,26 @@ person every other file in it.
   the copy's promise ("recoverable even if you lose the file") could only be verified by a standalone
   recovery tool, and there was none. The tool now lives at `github.com/needmoretruth/nmts-recovery` and
   reads the copy with `--find`.
-- ⛔ **It is OFF unless the person turns it on** (owner, 2026-08-17). The storage is paid for out of
+- It is OFF unless the person turns it on (owner, 2026-08-17). The storage is paid for out of
   their own wallet, and a product may not spend somebody's money by omission. The screen recommends it
   and states four things before it is switched on: what it costs now, what it costs to keep, that the
   money goes to the storage network rather than to NMTS, and what it buys. The intention is
   `accounts.recovery_network_copy`; what EXISTS stays `accounts.recovery_manifest_kind = 2`, and the two
   are shown separately because they differ for anybody who switched it on and has not uploaded since.
-- ⭐ **The mirror buys more than "you can lose the file", and this is the part to design around.** Blob
+- The mirror buys more than "you can lose the file", and this is the part to design around. Blob
   objects are transferred to the uploading wallet's own address, and that address derives from the account
   code (§1.3 of the format document). So a mirrored list sitting at that same address is reachable from the
   account code ALONE: derive the address, ask any full node what it owns, and recognise the list by
-  recomputing the envelope's key commitment. ⛔ An earlier note here proposed a SEPARATE recovery-only
+  recomputing the envelope's key commitment. An earlier note here proposed a SEPARATE recovery-only
   address for privacy; that argument is void, because the account's blob objects are already at the payment
   address and the two histories are linked with or without the list.
 - ✅ **The one-cohort lag is solved by NRM-3, not accepted.** A list folded into a cohort flush cannot
   name the blob ids of the upload it rides along with — a quilt's blob id is a hash of its contents, this
   document included, so there is no fixed point. NRM-3 adds the own-quilt placement (§6): the item says
   "my patch is called X, in the quilt you found this document in", and the reader supplies the address it
-  fetched from. ⛔ Accepting the lag was the alternative, and it is empty for the person who uploads once
+  fetched from. Accepting the lag was the alternative, and it is empty for the person who uploads once
   and never again — who is exactly who this exists for.
-- ⚠ **Two limits that remain, both stated on screen.** An account paying with a browser-extension wallet
+- Two limits that remain, both stated on screen. An account paying with a browser-extension wallet
   or an imported key is not reachable this way (its address does not derive from the account code; the
   recovery program takes the address by hand instead). And a file of 64 MiB or more is stored on its own
   rather than in a quilt, so a list riding in a quilt does not travel with it.
@@ -510,32 +510,32 @@ years later.
   languages regardless of the UI language the file was saved from — the person who finds this file
   years later must be able to read it, and which language they read is not something the moment of
   saving can know.
-- ⭐ **`min_tool` (added 2026-08-19) names the lowest `nmts-recovery` version that reads this
+- **`min_tool` (added 2026-08-19) names the lowest `nmts-recovery` version that reads this
   document.** It sits BESIDE `nrm` rather than replacing it, because the two answer different
   questions: `nrm` says which forms the document uses, which is what any reader needs — ours or a
   stranger's re-implementation — while `min_tool` is what the person holding the file needs, which is
   a number they can go and download. The refusal is still decided by `nrm`; `min_tool` is quoted back
   in the sentence so it names a version instead of only saying "newer".
-  ⚠ It is a CLAIM about a different program, not something a reader can verify, and it is written
+  It is a CLAIM about a different program, not something a reader can verify, and it is written
   from a small table (`map-file.ts::MIN_TOOL_FOR_NRM`) that has to be kept honest by hand.
-  ⛔ **And it rescues nobody.** Knowing you need 0.2.0 does not help if 0.2.0 does not exist — which
+  And it rescues nobody. Knowing you need 0.2.0 does not help if 0.2.0 does not exist — which
   is why the standalone program still ships BEFORE a new form is switched on. What it buys is a
   refusal a person can act on, not one they can survive.
-  ⚠ Adding it did NOT move `version`: a reader that does not know the field ignores it and behaves
+  Adding it did NOT move `version`: a reader that does not know the field ignores it and behaves
   exactly as before, and bumping the shell would have made every build refuse the file outright.
-- ⭐ **`about` (added 2026-08-19) is the machine-readable half of `note`.** `note` says what this
+- `about` (added 2026-08-19) is the machine-readable half of `note`. `note` says what this
   file is in sentences a person reads; `about` says it in fields a program can act on. The same
   block goes in the file-list wrapper (`.nmtslist`, `artifact: "file-list"`, sealed under
   `nmts/v3/file-list`) and in the recovery kit's machine section (`artifact: "recovery-kit"`, which
   carries `contains: ["account-code","recovery-list"]` instead of `sealed` — a kit is a text file
   that EMBEDS an envelope rather than being one, and naming the code first is what lets a program
   warn somebody about the file they are holding).
-  ⛔ **Nothing in it names or counts anything inside the file** — the plaintext rule above is
+  Nothing in it names or counts anything inside the file — the plaintext rule above is
   unchanged, and the writer's test pins the whole key set so a new plaintext field has to be argued
   for rather than added.
-  ⚠ Adding it did NOT move `version`, for the same reason `min_tool` did not: an unknown key is
+  Adding it did NOT move `version`, for the same reason `min_tool` did not: an unknown key is
   skipped, while a higher shell number makes every published build refuse the file outright.
-- ⛔⛔ **A READER MUST NOT ACT ON ANYTHING IN `about`.** This header is not authenticated by
+- A reader must not act on anything in `about`. This header is not authenticated by
   anything — whoever holds the file can edit it — and the fields worth acting on are URLs. A build
   that quoted `about.tool_url` back in its "this list is newer than this program" refusal would
   hand whoever edited the file a way to send somebody mid-recovery to a download of their choosing.
@@ -565,10 +565,10 @@ asked for, and says the list is newer than the program. The marker also makes `c
 
 **What still opens where.** A writer stamps `minimum_version`, so a list with no Filecoin part is
 still whatever it was before (v2, or v3 / v4 when it uses those forms). Only a list that holds a
-Heavy file is v5. ⛔ **As with NRM-4, the standalone tool has to be published before a writer
+Heavy file is v5. **As with NRM-4, the standalone tool has to be published before a writer
 emits v5**: people are holding builds that cannot read it.
 
-⚠ **The shared NRM-1 and NRM-2 fixtures changed their format probe** from `"filecoin"` to
+The shared NRM-1 and NRM-2 fixtures changed their format probe from `"filecoin"` to
 `"arweave"` on this date. `"filecoin"` was there as a registered name nothing had written, to stop
 either implementation passing with `"walrus"` hard-coded; from v5 it has fields a v1/v2 document
 cannot carry, so a v2 list naming it is refused. `"arweave"` is the registered name that is now
@@ -592,7 +592,7 @@ placement would have been unreadable, and a padded part would have handed back p
 **The standing rule.** Until a 1.0.0 of either NMTS or `nmts-recovery` exists, a format may run
 ahead of the tools: someone holding an older list installs the build its `min_tool` names, and the
 repository is public and AGPL so any version can be fetched. From 1.0.0 on, everything after it is
-mutually compatible. ⛔ That permission is for when a change REQUIRES a bump — never a reason to
+mutually compatible. That permission is for when a change REQUIRES a bump — never a reason to
 take one.
 
 ### NRM-4 (2026-08-18) — `padded_len`
@@ -609,7 +609,7 @@ account code is ever asked for, and says the list is newer than the program.
 
 **What still opens where.** An ordinary list is still a v2 document, because a writer stamps
 `minimum_version` — the version its contents need — and an unpadded part carries no v4 form. Only a
-list that actually holds padding is v4. ⛔ **This is why the standalone tool has to be published
+list that actually holds padding is v4. **This is why the standalone tool has to be published
 before padding is switched on**: people are holding builds that cannot read a v4 document, and the
 order "readers first, writer second" is what keeps a recovery working for them.
 
@@ -631,12 +631,12 @@ describes. That quilt's blob id is a hash of its contents — this document incl
 cannot contain it. Without this form the copy would always be one upload behind, and for somebody who
 uploads once and never again, one upload behind is empty.
 
-**⚠ It is only meaningful to a reader that got the document out of a quilt.** A copy extracted to a
+**It is only meaningful to a reader that got the document out of a quilt.** A copy extracted to a
 file cannot resolve it, and both implementations say so rather than guessing: guessing would mean
 fetching some other quilt the account owns, which returns a stranger's ciphertext and fails as
 "damaged" — the wrong story entirely.
 
-**⭐ A WRITER STAMPS THE VERSION THE CONTENT NEEDS, not the newest one it knows.** People already hold
+**A writer stamps the version the content needs, not the newest one it knows.** People already hold
 copies of the standalone recovery program, and a build only knows the forms that existed when it was
 made. The file a person downloads is built after an upload has finished, so every placement in it is
 absolute and it is still a **v2 document** — every reader ever shipped goes on reading it. Only the

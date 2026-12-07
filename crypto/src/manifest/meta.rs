@@ -28,7 +28,7 @@ pub struct MetaStorage {
 
 /// What a document claims to hold, beside what it actually holds.
 ///
-/// ⛔ NOT an integrity check, and a reader must not treat a disagreement as tampering: the whole
+/// NOT an integrity check, and a reader must not treat a disagreement as tampering: the whole
 /// document is one authenticated envelope, so nobody can edit `items` without the account code.
 /// It is for a RE-IMPLEMENTATION — a parser written years from now against the format document,
 /// which drops records it does not recognise, has no other way to notice it read 400 of 412 files.
@@ -51,12 +51,12 @@ pub struct MetaTotals {
 /// and which chain do these addresses belong to were all unanswered. A few hundred bytes buys
 /// every one of those answers, and the document is sealed, so they cost no privacy.
 ///
-/// # ⚠ Every field is a claim, and every field is optional
+/// # Every field is a claim, and every field is optional
 /// A reader must never REQUIRE any of it. These are strings the writing build printed about
 /// itself and about other programs; a URL can die and a repository can move. They save a person a
 /// search — they never decide whether a recovery may proceed.
 ///
-/// # ⛔ Its presence does not move [`MANIFEST_VERSION`](super::MANIFEST_VERSION)
+/// # Its presence does not move [`MANIFEST_VERSION`](super::MANIFEST_VERSION)
 /// Absence changes no meaning, so the builds already published read a document carrying it exactly
 /// as they read one without it (the owner's compatibility rule: until a 1.0.0 exists, a format may run ahead of
 /// the tools, but never in a way that makes a published build refuse a file it could read). This crate sets no `deny_unknown_fields`, which is what

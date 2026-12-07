@@ -1,6 +1,6 @@
 # NMTS Crypto Format v3 (NCF-3) — the mainnet format
 
-> ⛔ **Status: FROZEN — re-frozen at the mainnet cutover, 2026-08-02 UTC.** The
+> Status: FROZEN — re-frozen at the mainnet cutover, 2026-08-02 UTC. The
 > production service now runs against Sui/Walrus MAINNET; from this moment the §1 derivation
 > chain and the §5 share identity never change again — changing them destroys real users'
 > wallets and orphans addresses already handed out. Any future format change is a NEW version
@@ -11,7 +11,7 @@
 > on including sender authentication (§5.5) and the file-list parent link (§6.1); wire sizes
 > finalised 2026-08-02, with the launch audit confirming the registry 28/28.)
 >
-> ⚠ **The wire sizes in §5 changed again on 2026-08-02** — a published identity is now
+> The wire sizes in §5 changed again on 2026-08-02 — a published identity is now
 > **4989 bytes**: it gained an ML-DSA-44 verification key and a deterministic self-signature over
 > the key bundle, so that keys can still be added or replaced after the freeze while the published
 > address stays immutable (§5.2a). A share envelope is still 1240 bytes. Anything quoting 1248 as
@@ -66,7 +66,7 @@ The specific casualties, stated plainly rather than glossed:
 * **Every uploaded file becomes unopenable**, because `dataKey` changes.
 * **Every share address already handed out becomes meaningless.**
 
-⛔ **This paragraph expires at the mainnet cutover.** A later session must not read §0.2 as
+This paragraph expires at the mainnet cutover. A later session must not read §0.2 as
 permission to break accounts once real ones exist.
 
 ### 0.3 Naming
@@ -98,7 +98,7 @@ and an NCF-3 account created from the same code have no value in common, so no o
 `accountId`, or wrapped key can ever be accepted by a v3 code path. `KdfVersion` already exists in
 the crate with a single variant; this is what makes it mean something.
 
-⛔ **The salt is NOT split per purpose.** An earlier audit note proposed one salt per derived key.
+The salt is NOT split per purpose. An earlier audit note proposed one salt per derived key.
 That is the wrong prescription: purpose separation is what HKDF's `info` is for, and one Argon2id
 pass per purpose would multiply a 64 MiB memory-hard computation by the number of keys for no gain.
 One Argon2id pass, many HKDF expansions.
@@ -193,13 +193,13 @@ own `aiAccountRoot`. A grandchild is therefore `aiAccountCode(M)` of the child, 
 lines above — one rule at every level, no special case per depth. The conformance vectors pin a
 grandchild (`ai_account_code_1_1`) for exactly that reason.
 
-⛔ **This did not move NCF-3 to a fourth version**, and the judgement is recorded rather than
+This did not move NCF-3 to a fourth version, and the judgement is recorded rather than
 implied — the same test §2.5 applied on 2026-08-17. No existing key, envelope, address or code
 changes value; no reader of existing data behaves differently; the version byte means what it meant
 before. What was added is one more `HKDF-Expand` off the same `PRK`, under a label §2.1 records as
 taken. A change that altered any derivation already in §1 would still require NCF-4.
 
-⚠ **Limit.** The one-way property protects the parent's code, not the parent's *existence*. The
+Limit. The one-way property protects the parent's code, not the parent's *existence*. The
 wallet of an AI account is paid for from the same person's funds and its files sit on the same
 public storage, so the tree is not an anonymity boundary between the sub-accounts — it is a
 boundary between what one agent can decrypt and what another can.
@@ -261,20 +261,20 @@ being new. An accepted flag at the wrong length is refused rather than sliced. T
 nothing: checking the signature against the `Wallet` address is the client's step, with the Sui
 library.
 
-⛔ **The signature and the wrapping key never leave the crypto boundary.** The entry points take
+The signature and the wrapping key never leave the crypto boundary. The entry points take
 the SERIALIZED signature and answer with a locator, a sealed slot, or an opened key — never with
 the 64 signature bytes and never with the 32 wrapping bytes.
 
-⚠ **What the server holds and what it learns.** One opaque 62-byte record, whose account it is,
+What the server holds and what it learns. One opaque 62-byte record, whose account it is,
 its kind, and the day it was made. Not which wallet, not which passkey — the locator comes from the
 secret — and not what is inside.
 
-⚠ **Removing an opener is forward-looking only.** It means "this wallet can no longer open the
+Removing an opener is forward-looking only. It means "this wallet can no longer open the
 account". It does not mean the wallet never knew the NMTS key: anything that opened the account
 once holds the root, and the only answer to that is a new account. Whoever holds the 64 signature
 bytes holds the account for as long as the slot exists.
 
-⭐ **Why this is not frozen, and what that buys.** A slot carries its own version byte, lives under
+Why this is not frozen, and what that buys. A slot carries its own version byte, lives under
 a name its owner can list and delete, and holds a key that exists independently of it. So the day
 the message or the derivation has to change — a wallet that starts hedging its signatures, a
 scheme that has to be dropped, a post-quantum successor — the next sign-in re-wraps the same NMTS
@@ -300,7 +300,7 @@ length than 32 is refused by its length. The server stores nothing about the pas
 key, no credential id, no device name: the locator comes from the secret, exactly as a wallet's
 does. The kind byte in the AAD keeps a passkey slot and a wallet slot from opening as each other.
 
-⛔ **This is an ADDITION, not NCF-4**, by the same test §2.5 applied on 2026-08-17 and again for
+This is an ADDITION, not NCF-4, by the same test §2.5 applied on 2026-08-17 and again for
 §1.5: no existing key, envelope, address or code changes value, and no reader of existing data
 behaves differently. What is taken is two labels §2.1 records below and the passkey salt's label
 in §2.3.
@@ -337,7 +337,7 @@ code(words) = BIP-39 entropy of the words, after: split on any whitespace · dro
 - **The lists are BIP-39's and no other.** A language without a published BIP-39 list gets no
   phrase: a list only this format can read would be read by no other tool.
 
-⛔ **This is an ADDITION, not NCF-4.** No key, envelope, address or code changes value; this is a
+This is an ADDITION, not NCF-4. No key, envelope, address or code changes value; this is a
 second way to type the input of §1.1, and it takes no separator.
 
 ### 1.9 EVM wallets — the key that pays for NMTS Heavy on Filecoin (added 2026-09-23)
@@ -370,7 +370,7 @@ spelled in Filecoin's delegated form, its `f410…` / `t410…` address — one 
 - `dec(N)` is `N` in decimal ASCII with no padding, as in §1.3. `nmts/v3/evm-wallet/` and
   `nmts/v3/wallet/` are not prefixes of each other.
 
-⛔ **This is an ADDITION, not NCF-4**, by the test §1.5, §1.7 and §2.5 applied: no existing key,
+This is an ADDITION, not NCF-4, by the test §1.5, §1.7 and §2.5 applied: no existing key,
 envelope, address or code changes value, and no reader of existing data behaves differently. What is
 taken is one label in §2.1. A derivation carries no version byte of its own — nothing is stored — so
 if this one ever has to change, the change is a NEW label beside it (the label is the version), and
@@ -394,11 +394,7 @@ against this section; adding a separator without adding the row fails that test.
 | `nmts/v3/auth-secret` | 32 | Login proof, sent to the server |
 | `nmts/v3/data-key` | 32 | Wraps DEKs; seals names, metadata, content hashes |
 | `nmts/v3/file-list-key` | 32 | Opens the sealed file list, nothing else |
-| `nmts/v3/share-kem` | 32 | X-Wing decapsulation-key seed (§5.1) — expanded from `PRK` for identity 0 and from `R(N)` for identity `N` (§5.9) |
-| `nmts/v3/share-auth` | 32 | X25519 sender-authentication scalar (§5.5) — same two roots |
-| `nmts/v3/share-sig` | 32 | ML-DSA-44 signing-key seed ξ for the identity self-signature (§5.1, §5.2a) — same two roots |
 | `nmts/v3/share-id-root` | 32 | `shareIdRoot`, the parent of every numbered identity `N ≥ 1` (§5.9, added 2026-09-23) |
-| `nmts/v3/share-id/<N>` | 32 | `R(N)`, the root of numbered identity `N ≥ 1`, expanded from `shareIdRoot` (§5.9). Index 0 has no row here: its root is `PRK` itself |
 | `nmts/v3/wallet-root` | 32 | Parent of every wallet seed |
 | `nmts/v3/wallet/<N>` | 32 | Wallet `N`, expanded from `walletRoot` (§1.3) |
 | `nmts/v3/evm-wallet/<N>` | **48** | EVM wallet `N`'s seed, expanded from `walletRoot` (§1.9, added 2026-09-23) and reduced to a secp256k1 key by FIPS 186-5 A.2.1. Forty-eight bytes, not thirty-two: the extra 128 bits are what make the reduction's bias negligible |
@@ -407,7 +403,9 @@ against this section; adding a separator without adding the row fails that test.
 | `nmts/v3/opener-wrap/1` | 32 | The key one opener's slot is sealed under (§1.7, added 2026-09-20). The trailing `1` is the frozen version of the pair (message, derivation), not an index: a `/2` would be a new row, never an edit of this one |
 | `nmts/v3/opener-locator/1` | **16** | The name the server files that slot under (§1.7). Sixteen bytes because it is a lookup key, not a secret — and it comes from the secret, which is why the server cannot tell whose wallet it is |
 | `nmts/v3/device-wrap` | 32 | "Remember this device" passphrase branch (§1.4) |
-| `nmts/v3/share-wrap` | 32 | Wrapping key for one X-Wing encapsulation, bound to the sender, the recipient and the row (§5.3) |
+| `nmts/v4/share-id/<N>` | 32 | `R4(N)`, the root of share identity `N` (0 included) under NCF-4, expanded from `shareIdRoot` (CRYPTO-FORMAT-NCF4.md §5.1) |
+| `nmts/v4/share-kem` · `nmts/v4/share-auth` · `nmts/v4/share-sig` | 32 | The MLKEM1024-P384 seed, the X25519 sender-auth scalar and the composite signing seed of an NCF-4 identity, expanded from `R4(N)` (NCF-4 §5.1) |
+| `nmts/v4/share-wrap` | 32 | Wrapping key for one MLKEM1024-P384 encapsulation, bound to the sender, the recipient and the row (NCF-4 §5.3) |
 | `nmts/v3/stream-commit` | 32 | Stream key commitment (§4.2) |
 | `nmts/v3/envelope-commit` | 32 | Envelope key commitment (§3.2) |
 
@@ -422,7 +420,7 @@ against this section; adding a separator without adding the row fails that test.
 | `nmts/v3/recovery-map` | `dataKey` | The recovery list (**N1**: was `recovery-manifest`) |
 | `nmts/v3/file-list` | `fileListKey` | The sealed file list (**N1**: was `manifest`) |
 | `nmts/v3/file-list-chunk` | `fileListKey` | One chunk of the chunked file list (§6.3, added 2026-09-06). A different label from the index so a chunk can never be presented as an index, or an index as a chunk |
-| `nmts/v3/share-wrap` | X-Wing shared secret | A DEK wrapped to one recipient |
+| `nmts/v4/share-wrap` | MLKEM1024-P384 and X25519 shared secrets | A DEK wrapped to one recipient (NCF-4 §5.3) |
 | `nmts/v3/share-name` | the file DEK | An item name re-sealed for a recipient (in a handover file, the name document that also binds its parts list and network, §5.6) |
 | `nmts/v3/share-content-hash` | the file DEK | A content hash re-sealed for a recipient |
 | `nmts/v3/handover-parts` | the file DEK | The list of stored pieces inside a handover file (§5.6, added 2026-09-23) |
@@ -438,9 +436,9 @@ against this section; adding a separator without adding the row fails that test.
 
 | Label | Purpose |
 |---|---|
-| `nmts/v3/share-address` | Share address = fingerprint of the identity root (§5.2) |
 | `nmts/v3/share-payload` | Commitment over the row a share envelope is stored beside (§5.3, **A6**) |
-| `nmts/v3/identity-bundle` | FIPS 204 signature context (`ctx`) of the identity self-signature (§5.2a) |
+| `nmts/v4/share-address` | NCF-4 share address = fingerprint of the identity root (NCF-4 §5.2) |
+| `nmts/v4/identity-bundle` | Context of the NCF-4 identity's composite self-signature (NCF-4 §5.2) |
 | `nmts/v3/recovery-name` | The name the recovery manifest is stored under inside a quilt (§2.5) |
 | `nmts/v3/passkey-prf/1` | SHA-256 of this is the PRF salt every NMTS passkey is asked about (§1.7, added 2026-09-23) |
 
@@ -455,6 +453,17 @@ gone from the code as well as this table:
 | `nmts/v2/manifest` | `nmts/v3/file-list` | The sealed list of items in the drive |
 | `nmts/v2/manifest-key` | `nmts/v3/file-list-key` | The key that opens that list |
 
+NCF-4 retired NCF-3 sharing on 2026-12-05 (CRYPTO-FORMAT-NCF4.md §5.6). No code derives, seals or hashes under
+these labels any more, and none of them may be given a new meaning:
+
+| Label | Role it had | Replaced by |
+|---|---|---|
+| `nmts/v3/share-kem` · `nmts/v3/share-auth` · `nmts/v3/share-sig` | HKDF info: an identity's X-Wing seed, X25519 scalar and ML-DSA-44 seed, from `PRK` for identity 0 and from `R(N)` for `N` (§5.1, §5.9) | `nmts/v4/share-kem` · `-auth` · `-sig` under `R4(N)` |
+| `nmts/v3/share-id/<N>` | HKDF info: `R(N)` for identity `N ≥ 1` under `shareIdRoot` (§5.9) | `nmts/v4/share-id/<N>` |
+| `nmts/v3/share-wrap` | HKDF info prefix and AAD of an X-Wing DEK wrap (§5.3) | `nmts/v4/share-wrap` |
+| `nmts/v3/share-address` | Hash prefix of the 16-byte address (§5.2) | `nmts/v4/share-address` |
+| `nmts/v3/identity-bundle` | ML-DSA-44 signature context of an identity (§5.2a) | `nmts/v4/identity-bundle` |
+
 ### 2.5 The one public name derived from a key (added 2026-08-17)
 
 ```text
@@ -462,7 +471,7 @@ recovery_patch_name = uuid_form( SHA-256("nmts/v3/recovery-name" || dataKey)[0..
 ```
 
 **This is not a key and nothing is sealed with it.** It is a public label, and it is here for the
-same reason `nmts/v3/share-address` is: a value computed from a secret, published in the clear,
+same reason a share address (`nmts/v4/share-address`) is: a value computed from a secret, published in the clear,
 and therefore subject to the same no-reuse rule as everything else in this registry.
 
 **What it is for.** A blob id on Walrus is computed from the blob's own bytes, so nothing predicts
@@ -482,7 +491,7 @@ which patch is worth attention and undo the previous paragraph, so the fingerpri
 that same shape, version and variant bits included. The cost is six of the 128 bits; impersonating
 a *specific* account's name still means finding a preimage of a 122-bit value (about 2⁶¹ with Grover's algorithm on a quantum computer, still out of reach).
 
-⛔ **This did not move NCF-3 to a fourth version, and the judgement is recorded rather than
+**This did not move NCF-3 to a fourth version, and the judgement is recorded rather than
 implied.** The frozen surface is the §1 derivation chain and the §5 share identity: no existing
 key, envelope or address changes value, no reader of existing data behaves differently, and the
 version byte means what it meant before. What was added is a new name for a new object — the case
@@ -493,7 +502,7 @@ the blob object holding the quilt is owned by the wallet that paid for it, and t
 from the same account code, so anyone who already knows an account's wallet address can see how
 many quilts it holds and when.
 
-⛔ **AND THE NAME IS THE ONLY THING THAT HIDES IT — the bytes do not** (recorded 2026-08-21 after
+And the name is the only thing that hides it — the bytes do not (recorded 2026-08-21 after
 an adversarial review pointed at it). Every other patch in the quilt is a file stream, and a file
 stream begins with the four ASCII bytes `NCF3` (§4.1). The recovery manifest is an envelope (§3.1),
 which begins with a random nonce. So a reader who fetches the quilt and looks at four bytes per
@@ -554,7 +563,7 @@ have to answer during an incident. **One format, always committing.**
 Nothing a person can perceive.
 
 **Alternative rejected: CTX** (Chan–Rogaway), which replaces the Poly1305 tag with
-`SHA-256(K ‖ N ‖ A ‖ T)` and gives CMT-4. ⚠ **The first draft of this paragraph got the trade
+`SHA-256(K ‖ N ‖ A ‖ T)` and gives CMT-4. **The first draft of this paragraph got the trade
 wrong** and the first adversarial review caught it: CTX *truncated to 16 bytes* is not "the same strength for half the
 bytes" — committing security is bounded by half the output, so 16 bytes buys ≈2⁶⁴ and 32 bytes
 buys ≈2¹²⁸. At the strength this format needs, CTX costs the same 32 bytes as what is built here.
@@ -563,7 +572,7 @@ With the size argument gone, the remaining difference is assembly risk, and it p
 way: CTX requires driving the AEAD in detached-tag mode on both paths, so a mistake shows up as
 *a working system with no commitment at all* rather than as a test failure. The HKDF commitment is
 a separate value a test can assert on directly, and it is what the AWS Encryption SDK deploys for
-the same purpose. **Decision: keep the HKDF commitment. ⛔ Do not "save 16 bytes" by truncating
+the same purpose. **Decision: keep the HKDF commitment. Do not "save 16 bytes" by truncating
 either scheme — that halves the guarantee permanently.**
 
 ---
@@ -600,7 +609,7 @@ part.
 AAD, so a part decrypted in a position its header does not claim fails authentication instead of
 producing the wrong bytes. A single-blob file is `part_index = 0, part_total = 1`.
 
-**The reader's obligation is positional, not set-based.** ⚠ The first adversarial review found that the first implementation
+**The reader's obligation is positional, not set-based.** The first adversarial review found that the first implementation
 checking only that every index appeared exactly once — which a **permutation satisfies**. All the
 right parts in the wrong order would have passed, and every chunk would still have authenticated,
 because each part is internally valid and nothing compared its declared index with the position it
@@ -623,7 +632,7 @@ The upload side is `web/src/lib/upload/encrypt-part.ts`, where placement is an O
 defaults to part 0 of 1 — because the overwhelmingly common case is a whole file in one blob, and
 making every such caller write `0 of 1` is noise that gets copied wrongly.
 
-⚠ **The default is safe rather than merely convenient, and that is the reason it is allowed.** A
+The default is safe rather than merely convenient, and that is the reason it is allowed. A
 multi-part upload that forgot to pass placement seals N parts each claiming to be the whole file,
 and the reader refuses every one of them at position 0. The failure is loud, immediate, and on the
 uploader's own next download — not a wrong file assembled quietly months later. A default that
@@ -643,7 +652,7 @@ key_commitment = HKDF(ikm = DEK, salt = nonce_prefix,
 `header[0..40]` is every byte above the commitment field: magic, version, `chunk_size_log2`, the
 reserved pair, both part counters, `plaintext_len`, and the nonce prefix.
 
-⚠ **The first draft bound only the DEK and the nonce prefix, and the first adversarial review showed why that is not
+**The first draft bound only the DEK and the nonce prefix, and the first adversarial review showed why that is not
 enough.** The other fields are covered by every chunk's AEAD tag, so an edit is *eventually*
 caught — but only after a reader has used them to decide how much memory to allocate and how many
 chunks to expect. A rewritten `chunk_size_log2` turns a bounded streaming read into an unbounded
@@ -669,6 +678,12 @@ count, the final flag, the recovered length, and that nothing follows the final 
 ---
 
 ## 5. Share identity
+
+> **Retired by NCF-4 (2026-12-05).** Share identities, addresses and envelopes are now `docs/CRYPTO-FORMAT-NCF4.md`
+> §5: the composite signature, MLKEM1024-P384, every identity from `shareIdRoot`, and a 32-byte address in nine groups.
+> No code makes or reads the NCF-3 forms below any more; this section stays as their record. §5.3's payload commitment,
+> the check symbol of §5.2, and the file layouts of §5.6-§5.8 still apply, with NCF-4's identity, address and envelope
+> inside. The handover fixture named below is now `crypto/tests/vectors/ncf4-handover.json`.
 
 ### 5.1 Keys
 
@@ -764,11 +779,11 @@ self_sig = ML-DSA-44.Sign_det(sk_sig, M = identity bytes [0..2569), ctx = "nmts/
 **What it covers**: everything published except itself — the version byte, the root, `key_epoch`,
 `pk_kem`, `pk_auth`. It cannot cover its own 2,420 bytes and does not need to: altering the
 signature breaks verification, the verification key sits inside the root, and the root is pinned by
-the address. ⛔ **It is the only signature this format ever makes. Envelopes, files and messages
+the address. **It is the only signature this format ever makes. Envelopes, files and messages
 are never signed** — §5.5 chose deniable origin proof on purpose, and a signature over a *public
 key bundle* proves only a public fact, so it creates no transferable receipt.
 
-⛔ **Only the deterministic FIPS 204 variant is used** (`rnd = 0³²`, Algorithm 2's deterministic
+Only the deterministic FIPS 204 variant is used (`rnd = 0³²`, Algorithm 2's deterministic
 mode). This is a constraint, not a preference: a hedged signature would give the same account
 different identity bytes on every device, which would (a) make the server's first-writer 409 refuse
 the account's own second device, (b) make the account screen's server-comparison report a false
@@ -789,12 +804,12 @@ anchor is lattice-based on purpose, so it survives the adversary that breaks the
 Everything else can now change under a frozen format and an unchanged address: replacing `pk_kem`
 or `pk_auth` is a `key_epoch` bump re-signed by the same root (value agility), and a future body
 layout — a new key *type*, §17-style derived identities — is a new `identity_version` under the
-same root (structural agility). ⚠ **`key_epoch` has no procedure and is always 0** — §5.9 says
+same root (structural agility). `key_epoch` has no procedure and is always 0 — §5.9 says
 why none is needed for replacing a code. **`derivation_index` has one since 2026-09-23**: §5.9
 numbers an account's identities under the label family `nmts/v3/share-id/<N>` this paragraph
 reserved, shaped like `nmts/v3/wallet/<N>`, and index 0 keeps its three labels bit for bit.
 
-⚠ **What it does not buy: freshness.** The signature proves a bundle is genuine, not that it is the
+What it does not buy: freshness. The signature proves a bundle is genuine, not that it is the
 *latest* — a server can keep serving a stale signed bundle after a future epoch bump (same shape as
 the §6.1 rollback). That limit is stated in §9 and its enforcement anchor is backlog, not format.
 
@@ -834,7 +849,7 @@ X-Wing is X25519 and ML-KEM-768 combined by a fixed rule:
 recover the DEK**, so a quantum computer alone does not open the harvested ciphertext, and a flaw
 found later in ML-KEM does not put us below where we are today.
 
-⛔ **The combiner is not ours.** House rule: cryptography is never hand-written, and that rule
+The combiner is not ours. House rule: cryptography is never hand-written, and that rule
 covers combining as much as it covers the primitives. X-Wing is used exactly as specified, with the
 specification's own test vectors in our conformance set.
 
@@ -845,7 +860,7 @@ correct generic advice, and X-Wing departs from it on purpose: its security argu
 ML-KEM-768 specifically, and its shared secret already binds the encapsulation key through the FIPS
 203 derivation. Following the generic rule here would mean writing a *variant* of X-Wing, which is
 the thing the house rule forbids and which would throw away the published test vectors.
-**⚠ This was named as the single most important thing for the review to attack.** The hybrid-KEM lens ran
+**This was named as the single most important thing for the review to attack.** The hybrid-KEM lens ran
 on 2026-07-29 and did not overturn it — none of the findings in §10.1 or §10.2 touch the combiner.
 The recorded fallback stands unused: if a later review does reject the argument, the answer is a
 standard generic combiner over both KEMs, **not** a modified X-Wing.
@@ -881,7 +896,7 @@ Hashing the three fields into the HKDF `info` closes it: change any of them and 
 changes and the envelope stops opening. Both sides build `payload_cmt` from bytes they already hold
 — the sender from what it is about to POST, the recipient from what the inbox returned.
 
-⚠ **Every field is length-prefixed with a big-endian `u32`, and that is load-bearing, not
+**Every field is length-prefixed with a big-endian `u32`, and that is load-bearing, not
 decoration.** A sealed name has no fixed length, so plain concatenation is ambiguous: `("ab","cd")`
 and `("abc","d")` are the same bytes and would commit to the same value — which is precisely a way
 to rewrite a name. A field whose length does not fit in a `u32` is refused rather than truncated,
@@ -911,19 +926,19 @@ an envelope addressed to somebody else: each changes the wrapping key, and the o
 result is that the §3 envelope does not open. There is deliberately no way for a caller to tell the
 cases apart — a caller that could would be telling an attacker which half of their guess was right.
 
-⚠ **Limits, stated rather than implied.** This authenticates the **contents of a row that is
+Limits, stated rather than implied. This authenticates the **contents of a row that is
 shown**. It does not stop the server **deleting** a share, **replaying** an older share it kept, or
 showing the *sender* a "shared with" list that is fiction. It authenticates a row, not the set of
 rows.
 
 **Other rules that survive from the plan and are binding here:**
 
-* ⛔ **No algorithm-selection field in the envelope.** One format. A field you can flip is a
+* No algorithm-selection field in the envelope. One format. A field you can flip is a
   downgrade.
-* ⛔ **No fallback to the old wrapping on failure.** ML-KEM does not report failure; it returns a
+* No fallback to the old wrapping on failure. ML-KEM does not report failure; it returns a
   random-looking secret (implicit rejection). Code that reacts to "it did not open" by trying the
   classical path is a downgrade oracle.
-* ⚠ **Public keys are validated on receipt**, before anything is encrypted to them — the full
+* Public keys are validated on receipt, before anything is encrypted to them — the full
   §5.2a order: known version, root-to-address fingerprint, self-signature, and then the halves:
   the ML-KEM half must decode, and neither X25519 half may be one of the low-order encodings. The
   low-order check is not decoration and it is not the KEM crate's job — `x25519-dalek` accepts
@@ -932,7 +947,7 @@ rows.
   (ML-KEM still carries it) but it **silently removes the classical half of the hybrid**, which is
   this section's entire promise. An account that published such a key would degrade every share
   ever sent to it, permanently, with nothing on any screen to say so — the address is a
-  fingerprint of the root and addresses are immutable. ⚠ The review found this listed here and
+  fingerprint of the root and addresses are immutable. The review found this listed here and
   implemented nowhere; it is now enforced in `SharePublicKey::from_bytes` with a test.
 
 **What it costs, honestly.** The registered public identity goes 32 → 1248 → **4989** bytes
@@ -1008,7 +1023,7 @@ attacker swap the authentication half and impersonate every sender to that addre
 address stayed valid. (Until 2026-08-02 this binding came from the address fingerprinting the whole
 bundle; the signature now carries it — §5.2a.)
 
-⚠ **Two limits, stated rather than implied.**
+Two limits, stated rather than implied.
 1. **The authentication half is X25519 — classical only.** Confidentiality is hybrid and survives a
    quantum adversary; *origin* does not. This is a deliberate asymmetry: forging a sender requires
    the quantum machine **at the time of forging**, so there is no harvest-now-forge-later, whereas
@@ -1127,7 +1142,7 @@ differ only in what nobody reads.
 **No signature.** As in §5.5, the recipient's certainty about the sender comes from the envelope
 opening at all, and a leaked handover file proves nothing to a third party.
 
-⚠ **Limits.**
+Limits.
 * Whoever holds the file sees the sender's public code in the clear (the envelope's first 16
   bytes) and the item id (`item`), which is the file's id in the sender's drive.
 * The lengths are not padded: the length of `name` gives the length of the file name, and the
@@ -1160,7 +1175,7 @@ when `code` is empty or longer than 64 characters or does not parse as a public 
 the address `identity` fingerprints to (§5.2) is not the address `code` spells. Nothing in this
 file is secret. The default file name is `nmts-public-code-<public code>.nmtscode`.
 
-⚠ **Limits.**
+Limits.
 * **The file proves only itself.** Whoever writes it chooses both `code` and `identity`, so a
   reader that accepts it knows the two agree, not that they belong to the intended recipient. It
   authenticates nothing unless the sender compares `code` with the code the recipient gave them
@@ -1212,7 +1227,7 @@ NCF-4: no existing key, envelope or address changes value.
   the link, never to a link holder; the uploader opens it with `dataKey` and rebuilds the whole link
   from the token and `S`. Its label keeps it from being opened as a wrapped DEK, which has the same
   length under the same key.
-* ⛔ **A link opens one file.** The account key, `dataKey` and the key that opens the recovery list
+* A link opens one file. The account key, `dataKey` and the key that opens the recovery list
   never go into a link.
 
 **What the server can and cannot do.** It can withhold the file. It cannot substitute another one:
@@ -1236,7 +1251,7 @@ authentication under the DEK (§4) or the digest check.
 
 A link password is not part of this version; when it comes it is a new object with its own label.
 
-⚠ **Limits.**
+Limits.
 * **The link is the key.** Anyone who receives the whole link opens the file, including an operator
   who is sent it in a report. Cutting the link stops the server from serving the piece list. It does
   not reach copies already downloaded or piece ids already learned, and a piece stays on the network
@@ -1293,7 +1308,7 @@ identity `N` and nothing else: it computes neither `shareIdRoot` nor another num
 because HKDF-Expand is one-way — the same property §1.3 gives each wallet.
 
 **The number is inside the root, and that is deliberate.** Two numbers already differ by their
-signing keys; the index in the root also lets a reader of a bundle see which number it is. ⛔ It is
+signing keys; the index in the root also lets a reader of a bundle see which number it is. It is
 a label chosen by whoever holds the key, and it proves nothing: a verifier reads it, a server orders
 by it, and nobody treats it as evidence of anything.
 
@@ -1311,7 +1326,7 @@ under a key the account owns, so trying never weakens anything; a wrong number f
 any other refusal, and a caller cannot tell which of its numbers was close. The cost is one
 identity derivation and one unwrap per number tried.
 
-⛔ **This is an ADDITION, not NCF-4**, by the test §2.5 applied on 2026-08-17 and again for §1.5
+This is an ADDITION, not NCF-4, by the test §2.5 applied on 2026-08-17 and again for §1.5
 and §1.7: no existing key, envelope, address or code changes value — identity 0 is `R(0) = PRK` and
 the vectors pin it against the frozen bytes; no reader of existing data behaves differently — the
 §5.2a order never refused a non-zero `derivation_index`, it verifies whatever the root says; and
@@ -1336,7 +1351,7 @@ service rather than here. Two things were weighed and left out on purpose:
   is a new number. The epoch's one remaining use is replacing an algorithm, which comes with a new
   `identity_version` and is specified with it.
 
-⚠ **Limits.**
+Limits.
 1. **A key holder derives every number.** Whoever holds the NMTS key holds identity 0, 1, 2 … and
    every one of them opens whatever was sealed to it. Revoking a number ends its use through NMTS
    and tells others it was revoked; it does not take anything away from somebody who already holds
@@ -1372,7 +1387,7 @@ file_list_ct = E(fileListKey, "nmts/v3/file-list", body)      // §3 envelope
 
 `"p"` is the SHA-256 of the parent blob's **base64url transport string**, in base64url — not of the
 bytes that string encodes. That is sound because the encoding is canonical (fixed alphabet, no
-padding, one string per byte sequence), so committing to the string commits to the blob. ⛔ It also
+padding, one string per byte sequence), so committing to the string commits to the blob. It also
 means the column must travel **verbatim**: padding added or the alphabet swapped anywhere on the way
 is a silent break that reports a rollback on a perfectly good drive. The value is pinned by
 `web/test/manifest-codec.test.ts` — §7's vectors cover the crate, and this function is
@@ -1384,7 +1399,7 @@ longer the only copy. On every read the client checks **both**:
 1. the `seq` inside the opened blob equals the `seq` the server reported; and
 2. that `seq` is **not lower than the highest this device has ever seen**, which the device stores
    **in its own record, separate from the cached blob** (`web/src/lib/drive/manifest-cache.ts`).
-   ⚠ It was kept only in memory until 2026-08-01, which meant a cold start re-established it *only*
+   It was kept only in memory until 2026-08-01, which meant a cold start re-established it *only*
    as a side effect of the cached blob opening: every way of losing that blob — quota eviction, a
    blob that will not open — took the rollback defence with it silently. The record is a version
    number and a hash, it names no file, and it is versioned so that a change to how the fingerprint
@@ -1726,7 +1741,7 @@ Written here because a specification that lists only its defences is a marketing
   share.** ✅ **MEASURED 2026-08-01, and the answer is good**: the edge negotiates
   **X25519MLKEM768** — a hybrid post-quantum key exchange — with a current Chromium against
   `https://nmts.me` (read from the browser's own security details over CDP, not from a vendor claim).
-  ⚠ **The guarantee is PER CLIENT, not absolute.** A client that does not OFFER a hybrid group still
+  The guarantee is PER CLIENT, not absolute. A client that does not OFFER a hybrid group still
   gets classical X25519 and is harvestable; an OpenSSL 3.0.13 client on the same machine negotiated
   plain X25519 in the same test, because it cannot offer the hybrid at all. So this is not something
   the format fixes or can promise — it is a property of the browser the person happens to use.
@@ -1739,11 +1754,11 @@ Written here because a specification that lists only its defences is a marketing
   What holding it gets somebody: sign-in, cutting API keys, and **erasing the account**. What it
   does not get them: any file. The file key comes from a different range of the same derivation and
   never leaves the browser, so this is a credential to the account, not to its contents.
-  ⚠ **TLS ends at the CDN, not at our server.** Everything above is inside TLS from the browser to
+  TLS ends at the CDN, not at our server. Everything above is inside TLS from the browser to
   the edge and inside the tunnel from the edge to the origin — but the edge sees the plaintext body
   in between, and that is true of the session token too. The difference is that a token expires and
   this does not.
-  ⛔ **The fix is not a smaller change than it looks.** Sending a proof instead of the secret only
+  The fix is not a smaller change than it looks. Sending a proof instead of the secret only
   helps if the stored verifier cannot be replayed, and today the server stores a password hash that
   is useless to a thief of the database. A naive challenge-response would make that stored value
   sufficient to sign in — trading a wire exposure for a database-theft exposure. Closing it properly
@@ -1786,7 +1801,7 @@ what cannot be done later, so if it is needed, just put it in yourself and repor
    blob it was built on, so a fork is visible to the next reader on any device that holds the
    parent.
 
-⚠ Wiring across the browser, the server and the conformance vectors was still in progress when
+Wiring across the browser, the server and the conformance vectors was still in progress when
 this line was written; the remaining list was tracked internally until it was done.
 
 ### 10.3 The second adversarial review — the share path, once it was wired (found A6)
@@ -1816,7 +1831,7 @@ export** — were both closed on 2026-08-20.
   every operator route checks the key before doing work, and no path reads or moves another
   account's rows. What it did find was elsewhere — text a stranger writes reaching an operator's
   terminal as control characters (fixed the same day), a statutory clock a whole class of user
-  could not start, and several gates that are green because nothing can currently make them red.
+  could not start, and several gates that pass because nothing can currently make them red.
 * **The browser outside the share path** — attacked 2026-08-21, the last surface this section had
   left standing. A 26-agent adversarial sweep read the crypto worker, the wallet, the key-export
   corridor, the sealed file list and the upload/download paths against this document. The
@@ -1837,7 +1852,7 @@ export** — were both closed on 2026-08-20.
   else), and that the public code file proves only itself (now a stated limit). It has not been
   attacked again since those changes.
 
-⚠ What is still NOT re-attacked: the handover and public code files as changed after their first
+What is still NOT re-attacked: the handover and public code files as changed after their first
 review (above). The published recovery tool is reviewed on its own schedule, and had its own
-adversarial pass on 2026-08-20. ⛔ That is a statement about coverage, not about safety — a surface
+adversarial pass on 2026-08-20. That is a statement about coverage, not about safety — a surface
 that has been attacked once has been attacked by the questions somebody thought to ask that day.

@@ -137,7 +137,6 @@ mod tests {
         assert_ne!(*wrap, *account.data_key);
         assert_ne!(*wrap, *account.auth_secret);
         assert_ne!(*wrap, *account.file_list_key);
-        assert_ne!(*wrap, *account.share_kem_seed);
-        assert_ne!(*wrap, *account.share_auth_secret);
+        assert_ne!(*wrap, *account.share_id_root);
     }
 }

@@ -1,7 +1,7 @@
 //! The forms a recovery list gained after NRM-2, each with its refusals: the own-quilt placement
 //! (NRM-3), padding (NRM-4) and Filecoin parts (NRM-5). `docs/RECOVERY-MANIFEST.md` §2.2 · §2.4 · §6.
 //!
-//! ⛔ ITS OWN FILE BECAUSE `api.rs` HAS A CEILING. `check:size` does not let a file over 700 lines
+//! Its own file because `api.rs` has a ceiling. `check:size` does not let a file over 700 lines
 //!    grow, and NRM-5 did not fit beside the rest, so the NRM-3 and NRM-4 tests moved here with it —
 //!    each form's fixture test sits beside its refusals, and the three versions sit together.
 
@@ -22,7 +22,7 @@ fn fixture_json(raw: &[u8]) -> serde_json::Value {
 
 /// The NRM-4 fixture parses, and the two numbers a padded part carries stay apart.
 ///
-/// ⛔ What would make this test pass while the format was broken: reading `padded_len` as the
+/// What would make this test pass while the format was broken: reading `padded_len` as the
 ///    part's contribution. So it asserts the SUM — the parts still add up to `size` — which is
 ///    the invariant padding must not cost, and the one that catches an edited `size`.
 #[test]
@@ -52,7 +52,7 @@ fn manifest_reads_the_padded_nrm4_fixture() {
     assert_eq!(fixture_json(&emitted), fixture_json(raw));
 }
 
-/// ⛔ Every padded document a reader would have to guess about is refused, on BOTH paths.
+/// Every padded document a reader would have to guess about is refused, on BOTH paths.
 ///
 /// The write path matters as much as the read path here: this crate is what the browser compiles
 /// to WASM, so a refusal on `to_json` is what stops a contradictory list being sealed and handed
@@ -273,7 +273,7 @@ fn problem(bytes: &[u8]) -> FilecoinProblem {
 /// The NRM-5 fixture parses, every Filecoin field lands where it says, and it comes back out as
 /// the same document.
 ///
-/// ⛔ What would make this pass while the format was broken: reading the copies as a set. The
+/// What would make this pass while the format was broken: reading the copies as a set. The
 ///    order is the order a reader tries the companies in, so it is asserted element by element.
 #[test]
 fn manifest_reads_the_filecoin_nrm5_fixture() {
@@ -322,7 +322,7 @@ fn manifest_reads_the_filecoin_nrm5_fixture() {
     assert_eq!(fixture_json(&emitted), fixture_json(raw));
 }
 
-/// ⛔ A list with no Filecoin part still claims only the version its contents need, so every
+/// A list with no Filecoin part still claims only the version its contents need, so every
 ///    recovery program already published goes on opening it.
 #[test]
 fn a_list_without_a_filecoin_part_does_not_claim_nrm5() {
@@ -341,7 +341,7 @@ fn a_list_without_a_filecoin_part_does_not_claim_nrm5() {
     assert!(RecoveryManifest::from_json(&walrus_only).is_ok());
 }
 
-/// ⛔ Every Filecoin form a reader would have to guess about is refused.
+/// Every Filecoin form a reader would have to guess about is refused.
 ///
 /// Each case changes ONE thing in a part that is otherwise valid, so a refusal here is about that
 /// thing and not the accident of another.
@@ -488,7 +488,7 @@ fn manifest_refuses_every_filecoin_form_it_would_have_to_guess_about() {
     assert_eq!(problem(&doc(5, &good, quilt)), FilecoinProblem::InQuilt);
 }
 
-/// ⛔ The same refusals on the way OUT. This crate is what the browser compiles to WASM, so a
+/// The same refusals on the way OUT. This crate is what the browser compiles to WASM, so a
 ///    refusal on `to_json` is what stops a contradictory list being sealed and handed to somebody
 ///    as their only copy.
 #[test]

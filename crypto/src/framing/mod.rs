@@ -29,9 +29,9 @@
 //! authenticated perfectly against its own header, so the server could reorder parts, replay an
 //! old one, or drop the tail and every chunk would still verify. The counters are in the header,
 //! the header is in every chunk's AAD, so a misplaced part now fails authentication.
-//! ⚠ A **missing** part is not caught by the AEAD (bytes never handed over are never checked) —
+//! A **missing** part is not caught by the AEAD (bytes never handed over are never checked) —
 //! that is [`verify_part_set`], and every reassembly path has to call it.
-//! ⚠ Neither is a part read on its OWN, because its header travels with it: the AAD is
+//! Neither is a part read on its OWN, because its header travels with it: the AAD is
 //! self-consistent whichever part the server actually sent. A reader holding one part states
 //! where it thinks it is with a [`PartPlacement`], which [`decrypt_chunk`] requires and
 //! [`Header::verify_placement`] checks.

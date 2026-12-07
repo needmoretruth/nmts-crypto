@@ -40,7 +40,7 @@ pub const INFO_AI_ACCOUNT_ROOT: &[u8] = b"nmts/v3/ai-account-root";
 /// in decimal ASCII, no padding — the same rule as [`INFO_WALLET_PREFIX`], and deliberately NOT a
 /// prefix of [`INFO_AI_ACCOUNT_ROOT`] (the boundary `wallet-root`/`wallet/` was named to avoid).
 ///
-/// ⛔ Numbered from **1**, not 0. A parent restores its tree by walking `1..=n`; a code minted at
+/// Numbered from **1**, not 0. A parent restores its tree by walking `1..=n`; a code minted at
 /// index 0 would be outside that walk and therefore unreachable from the only thing a person
 /// keeps. [`ai_account_code_from_root`] refuses 0 rather than answering for it.
 pub const INFO_AI_ACCOUNT_PREFIX: &str = "nmts/v3/ai-account/";
@@ -91,7 +91,7 @@ mod tests {
     use super::*;
     use crate::kdf::derive_from_bytes;
 
-    /// ⛔ THE FIXED VECTOR FOR THE AI-ACCOUNT TREE (NCF-3 §1.5).
+    /// The fixed vector for the AI-account tree (NCF-3 §1.5).
     ///
     /// These three strings were computed by an INDEPENDENT HKDF-SHA256 + Crockford implementation
     /// from the same root, not copied out of this code. A vector taken from the implementation it

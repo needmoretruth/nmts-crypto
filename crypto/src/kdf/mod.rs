@@ -14,20 +14,17 @@
 //! authSecret   = HKDF-Expand(PRK, "nmts/v3/auth-secret",   32)   // sent to the server over TLS
 //! dataKey      = HKDF-Expand(PRK, "nmts/v3/data-key",      32)   // never leaves the browser
 //! fileListKey  = HKDF-Expand(PRK, "nmts/v3/file-list-key", 32)   // opens the file list only
-//! shareKemSeed = HKDF-Expand(PRK, "nmts/v3/share-kem",     32)   // X-Wing seed  (crate::share)
-//! shareAuthSk  = HKDF-Expand(PRK, "nmts/v3/share-auth",    32)   // sender-auth scalar   (§5.5)
-//! shareSigSeed = HKDF-Expand(PRK, "nmts/v3/share-sig",     32)   // ML-DSA-44 seed ξ    (§5.2a)
 //! walletRoot   = HKDF-Expand(PRK, "nmts/v3/wallet-root",   32)   // parent of every wallet
 //! aiAcctRoot   = HKDF-Expand(PRK, "nmts/v3/ai-account-root", 32) // parent of every AI account
-//! shareIdRoot  = HKDF-Expand(PRK, "nmts/v3/share-id-root", 32)  // parent of share identities 1..
+//! shareIdRoot  = HKDF-Expand(PRK, "nmts/v3/share-id-root", 32)  // parent of every share identity
 //!
 //! walletSeed(N) = HKDF-Expand(walletRoot, "nmts/v3/wallet/" || dec(N), 32)   // every N >= 0
 //! aiAccountCode(N)
 //!               = HKDF-Expand(aiAcctRoot, "nmts/v3/ai-account/" || dec(N), 20)  // every N >= 1
-//! R(N)          = HKDF-Expand(shareIdRoot, "nmts/v3/share-id/" || dec(N), 32)   // every N >= 1
-//!                 then the three share labels above under R(N) instead of PRK   (§5.9)
 //! ```
-//! The share seeds above are share identity 0 (`R(0) = PRK`); [`share_id`] numbers the rest.
+//! The share identities under `shareIdRoot` are NCF-4's ([`share_id`]). NCF-3 also expanded its share
+//! seeds straight off `PRK`; those labels were retired with NCF-3 sharing on 2026-12-05 and are listed
+//! in NCF-3 §2.4 so none is ever reused.
 //! HKDF-Extract uses an empty salt (RFC 5869): identical to an all-zero salt, since HMAC
 //! zero-pads the key to the block size either way.
 //!
@@ -41,10 +38,9 @@
 //!   separate root. NCF-3 breaks every address anyway, so the exception is deleted and
 //!   [`wallet_seed_from_root`] answers for every index under one rule. One rule cannot drift out
 //!   of step with itself.
-//! * **The share scalar and share address left this module.** The address is no longer derived
-//!   from the account code at all — it is a fingerprint of the share public key ([`crate::share`]),
-//!   which is what closes the server's man-in-the-middle position on sharing (NCF-3 §5.2). What
-//!   remains here is the 32-byte seed the X-Wing keypair is generated from.
+//! * **The share address left this module.** It is not derived from the account code at all; it
+//!   is a fingerprint of the share public key ([`crate::share`]), which is what closes the
+//!   server's man-in-the-middle position on sharing.
 //! * **`manifestKey` → `fileListKey`.** Three unrelated objects were called "manifest"; see
 //!   NCF-3 §2.4.
 //!
@@ -54,7 +50,7 @@
 //!   precompute against and no user choosing a weak one. A human-chosen passphrase is the case
 //!   that argument excludes, so [`device::derive_device_wrap_key`] takes a fresh random salt per
 //!   record instead.
-//! * ⛔ The salt is NOT split per purpose. Purpose separation is what HKDF's `info` is for; one
+//! * The salt is NOT split per purpose. Purpose separation is what HKDF's `info` is for; one
 //!   64 MiB memory-hard pass per purpose would multiply the cost by the number of keys for no
 //!   gain. One Argon2id pass, many Expands.
 //! * Every secret is zeroized on drop; `accountId` is public.
@@ -63,7 +59,7 @@
 //! # Layout
 //! * this module — the account-code chain.
 //! * [`ai_account`] — the sub-account codes an account expands (§1.5).
-//! * [`share_id`] — the numbered share identities an account expands (§5.9).
+//! * [`share_id`] — the share identities an account publishes (NCF-4 §5.1).
 //! * [`evm`] — the EVM wallets that pay for NMTS Heavy, off the same wallet root (§1.9).
 //! * [`device`] — the ONE derivation that does not start from an account code.
 
@@ -84,7 +80,8 @@ pub use evm::{
     evm_seed_from_root, EVM_ADDRESS_LEN, EVM_KEY_LEN, EVM_SEED_LEN, INFO_EVM_WALLET_PREFIX,
 };
 pub use share_id::{
-    share_seeds_from_root, ShareSeeds, INFO_SHARE_ID_PREFIX, INFO_SHARE_ID_ROOT, SHARE_ID_ROOT_LEN,
+    share_seeds_from_root, ShareSeeds, INFO_SHARE_AUTH, INFO_SHARE_ID_PREFIX, INFO_SHARE_ID_ROOT,
+    INFO_SHARE_KEM, INFO_SHARE_SIG, SHARE_ID_ROOT_LEN,
 };
 
 use argon2::{Algorithm, Argon2, Block, Params, Version};
@@ -126,42 +123,6 @@ pub const INFO_DATA_KEY: &[u8] = b"nmts/v3/data-key";
 /// that decrypts contents. It costs one extra HKDF-Expand off the same PRK.
 pub const INFO_FILE_LIST_KEY: &[u8] = b"nmts/v3/file-list-key";
 
-/// HKDF `info` for the SENDER-AUTHENTICATION scalar (NCF-3 §5.5).
-///
-/// A second, static X25519 key belonging to the same share identity. The KEM above proves who an
-/// envelope was FOR; this one proves who it came FROM — the sender agrees with the recipient's
-/// matching key and mixes the result into the wrapping key, so an envelope only opens if the
-/// claimed sender really produced it.
-///
-/// Deliberately a separate key rather than the X25519 half inside X-Wing: that half is an
-/// implementation detail of the KEM, is not exposed by the crate, and reusing one key for
-/// encapsulation and authentication is the kind of cross-protocol shortcut this file exists to
-/// avoid.
-pub const INFO_SHARE_AUTH: &[u8] = b"nmts/v3/share-auth";
-
-/// HKDF `info` for the X-Wing decapsulation-key seed (NCF-3 §5.1).
-///
-/// The seed, not the keypair: X-Wing expands these 32 bytes with SHAKE-256 into both halves, so
-/// the whole share identity is reproducible on any device from the account code alone. There is
-/// no share key to back up and none to lose.
-pub const INFO_SHARE_KEM: &[u8] = b"nmts/v3/share-kem";
-
-/// HKDF `info` for the ML-DSA-44 signing-key seed ξ (NCF-3 §5.1, §5.2a).
-///
-/// The third and last secret of the share identity. Its verification key is the identity's
-/// permanent ROOT — the only part the share address fingerprints — and its one and only job is to
-/// sign the rest of the bundle, so that the other two keys can one day be replaced without the
-/// address changing. 32 bytes because FIPS 204 keygen is defined as a deterministic expansion of a
-/// 32-byte seed; like the other two, it is re-derived from the account code rather than stored, so
-/// there is still no share key to back up and none to lose.
-///
-/// ⛔ Deliberately NOT a prefix of any other label, and nothing derives from it in turn. A sibling
-/// label for a caller-chosen signing `rnd` was considered and rejected: it would have made this
-/// label a prefix of another one (the mistake `wallet-root` and the numbered wallets were named to
-/// avoid), and the standard's own deterministic variant — `rnd` = 32 zero bytes — is the one this
-/// format uses.
-pub const INFO_SHARE_SIG: &[u8] = b"nmts/v3/share-sig";
-
 /// HKDF `info` label for the wallet ROOT.
 ///
 /// Wallets hang off this rather than off the account PRK so the root can be held alone: it yields
@@ -182,12 +143,11 @@ pub const AUTH_SECRET_LEN: usize = 32;
 pub const DATA_KEY_LEN: usize = 32;
 /// Byte length of the file-list key.
 pub const FILE_LIST_KEY_LEN: usize = 32;
-/// Byte length of the X-Wing decapsulation-key seed.
+/// Byte length of a share identity's MLKEM1024-P384 seed.
 pub const SHARE_KEM_SEED_LEN: usize = 32;
-/// Byte length of the X25519 sender-authentication scalar.
+/// Byte length of a share identity's X25519 sender-authentication scalar.
 pub const SHARE_AUTH_SECRET_LEN: usize = 32;
-/// Byte length of the ML-DSA-44 signing-key seed ξ (FIPS 204 fixes it at 32 for every parameter
-/// set).
+/// Byte length of a share identity's composite signing seed.
 pub const SHARE_SIG_SEED_LEN: usize = 32;
 /// Byte length of a wallet's Ed25519 seed, and of the wallet root.
 pub const WALLET_SEED_LEN: usize = 32;
@@ -230,11 +190,6 @@ pub enum KdfError {
     /// code the parent can have minted — see [`INFO_AI_ACCOUNT_PREFIX`].
     #[error("ai-account index must be 1 or greater, got 0")]
     AiAccountIndexZero,
-    /// A share-identity index of 0 handed to the sub-root function. Identity 0 already exists
-    /// under `R(0) = PRK`, and a second road to it would be a second value for one published
-    /// address — see [`INFO_SHARE_ID_PREFIX`].
-    #[error("share-id index must be 1 or greater, got 0")]
-    ShareIdIndexZero,
 }
 
 /// Everything one account code produces, tagged with the KDF version that produced it.
@@ -253,22 +208,11 @@ pub struct DerivedKeys {
     /// Secret client-only key for the sealed file list (32 bytes). Opens the index and nothing
     /// else — see [`INFO_FILE_LIST_KEY`].
     pub file_list_key: Zeroizing<[u8; FILE_LIST_KEY_LEN]>,
-    /// Secret client-only X-Wing seed (32 bytes) for the share identity ([`crate::share`]).
-    /// Never leaves the crypto worker; only the PUBLIC key it generates is sent to the server.
-    pub share_kem_seed: Zeroizing<[u8; SHARE_KEM_SEED_LEN]>,
-    /// Secret client-only X25519 scalar (32 bytes) that authenticates this account as the SENDER
-    /// of a share ([`INFO_SHARE_AUTH`]). Never leaves the crypto worker.
-    pub share_auth_secret: Zeroizing<[u8; SHARE_AUTH_SECRET_LEN]>,
-    /// Secret client-only ML-DSA-44 seed (32 bytes) whose verification key is the share identity's
-    /// permanent root, and which signs the identity bundle ([`INFO_SHARE_SIG`]). Never leaves the
-    /// crypto worker; only the verification key and the signature are published.
-    pub share_sig_seed: Zeroizing<[u8; SHARE_SIG_SEED_LEN]>,
     /// Secret client-only root for every wallet (32 bytes) — see [`INFO_WALLET_ROOT`].
     pub wallet_root: Zeroizing<[u8; WALLET_SEED_LEN]>,
     /// Secret client-only root for every AI account (32 bytes) — see [`INFO_AI_ACCOUNT_ROOT`].
     pub ai_account_root: Zeroizing<[u8; AI_ACCOUNT_ROOT_LEN]>,
-    /// Secret client-only parent of share identities 1 and up (32 bytes) — see
-    /// [`INFO_SHARE_ID_ROOT`]. Not identity 0, whose seeds are the three fields above.
+    /// Secret client-only parent of every share identity (32 bytes) — see [`INFO_SHARE_ID_ROOT`].
     pub share_id_root: Zeroizing<[u8; SHARE_ID_ROOT_LEN]>,
 }
 
@@ -295,23 +239,6 @@ impl DerivedKeys {
     /// The account code of AI account number `index` (1-based), for this account.
     pub fn ai_account_code_for(&self, index: u32) -> Result<AccountCode, KdfError> {
         ai_account_code_from_root(&self.ai_account_root, index)
-    }
-
-    /// The three seeds of share identity number `index` (NCF-3 §5.9).
-    ///
-    /// Index 0 answers with copies of [`Self::share_kem_seed`], [`Self::share_auth_secret`] and
-    /// [`Self::share_sig_seed`] — identity 0's root is `PRK` itself, so it has no sub-root and is
-    /// never routed through [`share_seeds_from_root`], which refuses 0. Every `N >= 1` comes from
-    /// [`Self::share_id_root`].
-    pub fn share_seeds_for(&self, index: u32) -> ShareSeeds {
-        if index == 0 {
-            return ShareSeeds {
-                kem: self.share_kem_seed.clone(),
-                auth: self.share_auth_secret.clone(),
-                sig: self.share_sig_seed.clone(),
-            };
-        }
-        share_seeds_from_root(&self.share_id_root, index).expect("0 is answered above")
     }
 }
 
@@ -342,9 +269,6 @@ impl core::fmt::Debug for DerivedKeys {
             .field("auth_secret", &"<redacted>")
             .field("data_key", &"<redacted>")
             .field("file_list_key", &"<redacted>")
-            .field("share_kem_seed", &"<redacted>")
-            .field("share_auth_secret", &"<redacted>")
-            .field("share_sig_seed", &"<redacted>")
             .field("wallet_root", &"<redacted>")
             .field("ai_account_root", &"<redacted>")
             .field("share_id_root", &"<redacted>")
@@ -359,7 +283,7 @@ pub fn derive(code: &AccountCode) -> Result<DerivedKeys, KdfError> {
 
 /// Run Argon2id into `out`, **wiping the working memory before it is freed**.
 ///
-/// # ⛔ Why the convenience entry point is not used
+/// # Why the convenience entry point is not used
 /// `Argon2::hash_password_into` allocates the ~64 MiB block array itself and drops it without
 /// clearing it. That array is not scratch noise: the last block of a lane is XORed and hashed to
 /// produce the output, so whatever reads that memory afterwards recomputes `master` — the root of
@@ -373,7 +297,7 @@ pub fn derive(code: &AccountCode) -> Result<DerivedKeys, KdfError> {
 /// the page — nothing hands it back to an operating system — so "freed" there means "still there,
 /// and reachable by anything that gets a view on it".
 ///
-/// ⚠ This does not make key material un-leakable. A live process can still be read while the
+/// This does not make key material un-leakable. A live process can still be read while the
 /// values are IN USE; what it removes is the window that lasts from a login until the page closes.
 fn argon2id_into(params: Params, pwd: &[u8], salt: &[u8], out: &mut [u8]) -> Result<(), KdfError> {
     let mut memory = Zeroizing::new(vec![Block::default(); params.block_count()]);
@@ -407,9 +331,6 @@ pub fn derive_from_bytes(code_bytes: &[u8; ACCOUNT_CODE_BYTES]) -> Result<Derive
     let mut auth_secret = Zeroizing::new([0u8; AUTH_SECRET_LEN]);
     let mut data_key = Zeroizing::new([0u8; DATA_KEY_LEN]);
     let mut file_list_key = Zeroizing::new([0u8; FILE_LIST_KEY_LEN]);
-    let mut share_kem_seed = Zeroizing::new([0u8; SHARE_KEM_SEED_LEN]);
-    let mut share_auth_secret = Zeroizing::new([0u8; SHARE_AUTH_SECRET_LEN]);
-    let mut share_sig_seed = Zeroizing::new([0u8; SHARE_SIG_SEED_LEN]);
     let mut wallet_root = Zeroizing::new([0u8; WALLET_SEED_LEN]);
     let mut ai_account_root = Zeroizing::new([0u8; AI_ACCOUNT_ROOT_LEN]);
     let mut share_id_root = Zeroizing::new([0u8; SHARE_ID_ROOT_LEN]);
@@ -422,12 +343,6 @@ pub fn derive_from_bytes(code_bytes: &[u8; ACCOUNT_CODE_BYTES]) -> Result<Derive
     hk.expand(INFO_DATA_KEY, &mut *data_key)
         .expect("HKDF expand length within bounds");
     hk.expand(INFO_FILE_LIST_KEY, &mut *file_list_key)
-        .expect("HKDF expand length within bounds");
-    hk.expand(INFO_SHARE_KEM, &mut *share_kem_seed)
-        .expect("HKDF expand length within bounds");
-    hk.expand(INFO_SHARE_AUTH, &mut *share_auth_secret)
-        .expect("HKDF expand length within bounds");
-    hk.expand(INFO_SHARE_SIG, &mut *share_sig_seed)
         .expect("HKDF expand length within bounds");
     hk.expand(INFO_WALLET_ROOT, &mut *wallet_root)
         .expect("HKDF expand length within bounds");
@@ -443,9 +358,6 @@ pub fn derive_from_bytes(code_bytes: &[u8; ACCOUNT_CODE_BYTES]) -> Result<Derive
         auth_secret,
         data_key,
         file_list_key,
-        share_kem_seed,
-        share_auth_secret,
-        share_sig_seed,
         wallet_root,
         ai_account_root,
         share_id_root,
@@ -466,14 +378,11 @@ mod tests {
         let code = [7u8; ACCOUNT_CODE_BYTES];
         let k = derive_from_bytes(&code).expect("derivation");
 
-        let outputs: [(&str, &[u8]); 10] = [
+        let outputs: [(&str, &[u8]); 7] = [
             ("account_id", &k.account_id),
             ("auth_secret", &k.auth_secret[..]),
             ("data_key", &k.data_key[..]),
             ("file_list_key", &k.file_list_key[..]),
-            ("share_kem_seed", &k.share_kem_seed[..]),
-            ("share_auth_secret", &k.share_auth_secret[..]),
-            ("share_sig_seed", &k.share_sig_seed[..]),
             ("wallet_root", &k.wallet_root[..]),
             ("ai_account_root", &k.ai_account_root[..]),
             ("share_id_root", &k.share_id_root[..]),
@@ -493,7 +402,7 @@ mod tests {
         assert_eq!(a.account_id, b.account_id);
         assert_eq!(a.data_key[..], b.data_key[..]);
         assert_eq!(a.file_list_key[..], b.file_list_key[..]);
-        assert_eq!(a.share_kem_seed[..], b.share_kem_seed[..]);
+        assert_eq!(a.share_id_root[..], b.share_id_root[..]);
 
         let other = derive_from_bytes(&[4u8; ACCOUNT_CODE_BYTES]).expect("derivation");
         assert_ne!(a.account_id, other.account_id);
@@ -576,7 +485,7 @@ mod tests {
         assert_eq!(ARGON2_SALT, b"NMTS-KDF-v3-salt");
     }
 
-    /// ⛔ THE TRIPWIRE FOR THE WIPE. Two things, and the second is why the test is shaped this way.
+    /// The tripwire for the wipe. Two things, and the second is why the test is shaped this way.
     ///
     /// 1. **There really is something to wipe.** After a hash the working memory is full of
     ///    non-zero material — the last block of a lane is what the output is made from, so this is
@@ -587,7 +496,7 @@ mod tests {
     ///    missing feature can be, and louder than any runtime assertion could manage, because
     ///    nothing observable changes at runtime when memory is quietly left behind.
     ///
-    /// ⚠ What this does NOT test: that `Zeroizing`'s own drop runs. Observing memory after it is
+    /// What this does NOT test: that `Zeroizing`'s own drop runs. Observing memory after it is
     /// freed cannot be done without `unsafe`, which this repository forbids. What is tested is
     /// every link we own; the last one is the `zeroize` crate's, under its own tests.
     #[test]

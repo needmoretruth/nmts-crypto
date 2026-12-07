@@ -49,7 +49,7 @@ broad enough to keep the whole program under one owner. That matters because dif
 terms are offered to anyone whose situation Apache-2.0 does not fit, and that offer can only be
 made by whoever holds all of it.
 
-⚠ **How your change actually arrives, because it is not the usual way. This repository is an
+**How your change actually arrives, because it is not the usual way. This repository is an
 export.** The code is written in another repository and copied here in whole files, so a commit
 made *here* would be overwritten by the next export. So the change is taken into the source this is
 exported from, and appears here in the next export. The pull request is then closed with a link to
@@ -74,7 +74,7 @@ gh pr create --repo needmoretruth/nmts-crypto --title "..." --body \
 I have read the Contributor License Agreement and I agree to it."
 ```
 
-⚠ **`gh repo fork` has to come first.** `gh pr create` will offer to fork for you, but only when it
+`gh repo fork` has to come first. `gh pr create` will offer to fork for you, but only when it
 has a terminal to ask on; with no terminal it stops instead. Forking first works either way.
 
 **No `gh`?** Fork and clone with plain `git`, push your branch, and open the pull request in a
@@ -86,7 +86,7 @@ way. The agreement line is still needed before any of it is used.
 
 **A change here is read line by line, and that will be slow.** This is where files are sealed: a
 wrong line does not crash, it quietly weakens the sealing, and nobody finds out. Expect questions
-about why a change is correct rather than about whether it works. ⛔ The format itself is frozen —
+about why a change is correct rather than about whether it works. The format itself is frozen —
 a change to the derivation, the domain separators or the wire layout is a new format version, not a
 patch, and it cannot be taken as one.
 

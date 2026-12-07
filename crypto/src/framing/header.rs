@@ -116,7 +116,7 @@ impl Header {
 
     /// Checks the key commitment in constant time (NCF-3 §4.2).
     ///
-    /// ⚠ **Call this before decrypting.** Without it, one ciphertext can be built to open under
+    /// Call this before decrypting. Without it, one ciphertext can be built to open under
     /// two different keys into two different plaintexts — which matters here because a public
     /// link hands the DEK to whoever holds it, so "this blob is that file" must be a fact rather
     /// than a claim. Returns the same error as a failed tag: telling an attacker which half of
@@ -258,7 +258,7 @@ impl Header {
 /// reassembles a multi-part file has to call it**: download, resume, and any ranged read that
 /// spans parts.
 ///
-/// ⚠ **`headers[i]` must be the part the caller intends to concatenate at position `i`.** The
+/// `headers[i]` must be the part the caller intends to concatenate at position `i`. The
 /// check is `headers[i].part_index == i`, not "every index appears once": a first version of this
 /// function accepted any permutation, which let a hostile server hand back a file's parts in a
 /// scrambled order with every chunk still authenticating — each part is internally valid, and

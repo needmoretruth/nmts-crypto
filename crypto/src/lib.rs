@@ -1,15 +1,13 @@
 //! # nmts-crypto — the NMTS end-to-end encryption engine
 //!
-//! A pure, I/O-free Rust implementation of the **NCF-3 format**, frozen at the mainnet
-//! cutover on 2026-08-02. The normative specification is `docs/CRYPTO-FORMAT-NCF3.md` in
-//! this repository; this crate implements exactly that document, and the committed
-//! conformance vectors in `tests/vectors/` are the arbiter. If code and spec ever
-//! disagree, the spec (and the vectors) win.
+//! A pure, I/O-free Rust implementation of the NCF-3 format, with sharing as NCF-4. The normative
+//! specifications are `docs/CRYPTO-FORMAT-NCF3.md` and `docs/CRYPTO-FORMAT-NCF4.md` in this
+//! repository; the committed conformance vectors in `tests/vectors/` are the arbiter, and where code
+//! and spec disagree the spec and the vectors win.
 //!
-//! The §1 derivation chain and the §5 share identity can never change again: changing
-//! them would destroy live wallets and orphan share addresses that have already been
-//! handed out. Any future change is a NEW version — additive, with its own version byte
-//! and its own vectors.
+//! The §1 derivation chain does not change: wallets with funds on chain and every file a person
+//! has stored descend from it. Sharing moved to NCF-4 on 2026-12-05 by replacement rather than
+//! addition, because no share had ever been made under NCF-3 (owner, 2026-12-05).
 //!
 //! ## What lives where
 //! | Module | NCF-3 section | Responsibility |
@@ -18,9 +16,9 @@
 //! | [`kdf`]      | §1     | Account code → `master` (Argon2id) → every derived key (HKDF), including the wallet root and the EVM wallets (§1.9). |
 //! | [`framing`]  | §4     | Chunk-framed stream encrypt/decrypt with anti-truncation/reorder + random access. |
 //! | [`wrap`]     | §3     | Envelope (DEK wrap, name/meta) and share tokens. |
-//! | [`share`]    | §5     | Share identity: hybrid post-quantum key agreement, the address, sender authentication. |
+//! | [`share`]    | NCF-4 §5 | Share identity, address and envelope on the NMT kit's top-grade standard. |
 //! | [`manifest`] | §6     | Recovery-manifest types + single-envelope encrypt/decrypt. |
-//! | [`opener`]   | §1.7   | Openers: the NMTS key wrapped into a removable slot. ⚠ ADDITIVE and NOT frozen. |
+//! | [`opener`]   | §1.7   | Openers: the NMTS key wrapped into a removable slot. Additive and re-wrapped when it moves. |
 //! | [`b64`]      | §2     | base64url (no padding) used for IDs and tokens. |
 //! | [`rng`]      | —      | The single OS-CSPRNG randomness seam. |
 //!
@@ -79,14 +77,12 @@ pub mod codes;
 pub mod framing;
 pub mod kdf;
 pub mod manifest;
-// Openers — the slot layer (§1.7, added 2026-09-20). ⚠ NOT part of the frozen derivation chain:
+// Openers — the slot layer (§1.7, added 2026-09-20). NOT part of the frozen derivation chain:
 // a slot carries its own version and is re-wrapped on the next sign-in when anything here moves.
 pub mod opener;
 pub mod phrase;
 pub mod rng;
 pub mod share;
-// Numbered share identities (§5.9). Private: every item is re-exported from `share`.
-mod share_at;
 pub mod wrap;
 
 // Convenience re-exports of the most-used types (module paths remain canonical in docs).

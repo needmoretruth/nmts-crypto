@@ -1,6 +1,6 @@
 //! Unit tests for [`crate::opener`] — the opener layer (NCF-3 §1.7).
 //!
-//! ⛔ ITS OWN FILE BECAUSE `opener.rs` HAS A CEILING. `check:size` holds Rust files to 700 lines
+//! Its own file because `opener.rs` has a ceiling. `check:size` holds Rust files to 700 lines
 //!    and the module crossed it with its tests inside. Nothing about the tests moved: they are
 //!    still `mod tests` inside the module (`#[cfg(test)] #[path = "opener_tests.rs"] mod tests;`),
 //!    so `super::*` reaches the private helpers exactly as before — which is the point, since the
@@ -24,7 +24,7 @@ fn pure_a() -> [u8; PURE_SIGNATURE_LEN] {
     core::array::from_fn(|i| i as u8)
 }
 
-/// ⛔ THE MESSAGE, WRITTEN OUT. Asserted as a whole literal rather than assembled from the
+/// The message, written out. Asserted as a whole literal rather than assembled from the
 /// pieces the function uses — the latter only proves the function agrees with itself. This
 /// layer is not frozen, but a message that moves without the slots being re-wrapped locks
 /// every wallet out of its account, and the only symptom is a sign-in that stops working.
@@ -85,7 +85,7 @@ fn near_miss_inputs_are_refused_and_never_repaired() {
         opener_message(ADDRESS_A, 0, None),
         Err(OpenerRefusal::AccountZero)
     );
-    // ⛔ The newline cases are the review's 1-A3: a caller that could smuggle one would be
+    // The newline cases are the review's 1-A3: a caller that could smuggle one would be
     //    writing the wallet popup's text.
     for bad in [
         "",
@@ -152,7 +152,7 @@ fn only_the_three_allowed_schemes_are_accepted() {
         pure_signature_of(&serialized(FLAG_PASSKEY, &pure, 32)),
         Err(OpenerRefusal::Passkey)
     );
-    // ⛔ Allow list, not deny list: 0x04 and 0xff have never been judged, so they are refused.
+    // Allow list, not deny list: 0x04 and 0xff have never been judged, so they are refused.
     assert_eq!(
         pure_signature_of(&serialized(0x04, &pure, 32)),
         Err(OpenerRefusal::UnknownScheme { flag: 0x04 })
@@ -231,7 +231,7 @@ fn a_slot_round_trips_and_only_under_its_own_signature() {
     // A fresh nonce every time, so two seals of one key are different bytes.
     assert_ne!(slot, opener.seal(&key).unwrap());
 
-    // ⛔ The bytes are opaque: the NMTS key must not appear anywhere in the slot.
+    // The bytes are opaque: the NMTS key must not appear anywhere in the slot.
     assert!(!slot.windows(key.len()).any(|w| w == key));
 
     // Another signature — one bit apart — opens neither the slot nor the locator.

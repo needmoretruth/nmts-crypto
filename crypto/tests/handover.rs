@@ -1,6 +1,6 @@
-//! The handover file (NCF-3 §5.6) — a share envelope that travels in a file instead of a server row.
+//! The handover file (NCF-4 §5.6): a share envelope that travels in a file instead of a server row.
 //!
-//! Nothing new is constructed here: the envelope is `share::wrap_dek_for` bit for bit, the name and
+//! Nothing new is constructed here: the envelope is `share::wrap_as` bit for bit, the name and
 //! the digest are the §5.4 re-seals, and the only new label is the parts list's AAD. What these
 //! tests pin is that the pieces still hold together when the recipient takes EVERY value from the
 //! file — including the sender's identity, which the built-in share fetches from the server:
@@ -13,6 +13,7 @@
 //!    wrapping key byte for byte (§5.3);
 //! 5. the parts list and the name, both under the same DEK, cannot stand in for each other.
 
+use nmts_crypto::kdf::{share_seeds_from_root, ShareSeeds};
 use nmts_crypto::share::{self, SharePayload, SharePublicKey};
 use nmts_crypto::wrap::{self, AAD_HANDOVER_PARTS};
 use nmts_crypto::ShareError;
@@ -25,23 +26,19 @@ const NAME_DOC: &[u8] = br#"{"f":"nmts-share-file/1","name":"contract.pdf","size
 const PARTS_DOC: &[u8] =
     br#"{"f":"nmts-handover-parts/1","parts":[{"i":0,"blob":"blob-a","patch":null,"len":1322,"exp":42}]}"#;
 
-/// One account's share secrets, fixed so a failure is reproducible.
+/// One account's share identity 0, from a fixed share-id root so a failure is reproducible.
 struct Account {
-    kem: [u8; 32],
-    auth: [u8; 32],
-    sig: [u8; 32],
+    seeds: ShareSeeds,
 }
 
 impl Account {
     fn new(seed: u8) -> Self {
         Self {
-            kem: [seed; 32],
-            auth: [seed.wrapping_add(1); 32],
-            sig: [seed.wrapping_add(2); 32],
+            seeds: share_seeds_from_root(&[seed; 32], 0),
         }
     }
     fn identity(&self) -> SharePublicKey {
-        share::public_key(&self.kem, &self.auth, &self.sig)
+        share::public_key_at(&self.seeds, 0)
     }
 }
 
@@ -64,9 +61,9 @@ fn make(sender: &Account, recipient: &SharePublicKey, dek: &[u8; 32]) -> Handove
         name_ct: &name,
         content_hash_ct: &hash,
     };
-    let envelope = share::wrap_dek_for(
-        &sender.auth,
-        &sender.sig,
+    let envelope = share::wrap_as(
+        &sender.seeds,
+        0,
         recipient,
         &recipient.address(),
         dek,
@@ -87,22 +84,15 @@ fn make(sender: &Account, recipient: &SharePublicKey, dek: &[u8; 32]) -> Handove
 /// Open a handover exactly as the recipient does, taking every value from the file.
 fn open(me: &Account, file: &Handover) -> Result<[u8; 32], ShareError> {
     let sender = SharePublicKey::from_bytes(&file.sender)?;
-    // The file names its sender twice — the identity and the envelope's first 16 bytes — and the
-    // two must agree before anything else is looked at.
+    // The file names its sender twice, as the identity and as the envelope's first 32 bytes, and
+    // the two must agree before anything else is looked at.
     share::verify_address(&sender, &share::claimed_sender(&file.envelope)?)?;
     let payload = SharePayload {
         item_id: file.item.as_bytes(),
         name_ct: &file.name,
         content_hash_ct: &file.hash,
     };
-    let dek = share::unwrap_dek(
-        &me.kem,
-        &me.auth,
-        &me.sig,
-        &sender,
-        &file.envelope,
-        &payload,
-    )?;
+    let dek = share::unwrap_as(&me.seeds, 0, &sender, &file.envelope, &payload)?;
     Ok(*dek)
 }
 
@@ -114,7 +104,10 @@ fn a_handover_opens_for_its_recipient_with_the_same_key_name_and_parts() {
 
     assert_eq!(file.envelope.len(), share::SHARE_ENVELOPE_LEN);
     assert_eq!(file.sender.len(), share::SHARE_PUBLIC_LEN);
-    assert_eq!(&file.envelope[..16], a.identity().address().as_bytes());
+    assert_eq!(
+        &file.envelope[..share::SHARE_ADDRESS_LEN],
+        a.identity().address().as_bytes()
+    );
 
     let opened = open(&b, &file).expect("the recipient opens it");
     assert_eq!(opened, dek);

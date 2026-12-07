@@ -1,6 +1,6 @@
 //! Conformance fixture for the public link (NCF-3 §5.8) — `tests/vectors/ncf3-links.json`.
 //!
-//! ⛔ ITS OWN FILE, AND `ncf3.json` IS NOT TOUCHED. That artifact is the frozen format; the public
+//! Its own file, and `ncf3.json` is not touched. That artifact is the frozen format; the public
 //! link is a new object built from frozen parts (two new AADs, `nmts/v3/link-wrap` and
 //! `nmts/v3/link-secret`), and mixing the two would put its cases inside the file whose promise is
 //! that nothing in it ever moves.

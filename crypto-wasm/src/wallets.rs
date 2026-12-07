@@ -24,10 +24,10 @@ pub fn wallet_seed_for(wallet_root: &[u8], index: f64) -> Result<Vec<u8>, JsErro
 /// `wallet_root` (NCF-3 §1.9) — the key that pays for NMTS Heavy on Filecoin when a person pays
 /// from their own EVM wallet.
 ///
-/// ⛔ Like `wallet_seed_for`, this hands back key material. It is called in-process by the crypto
+/// Like `wallet_seed_for`, this hands back key material. It is called in-process by the crypto
 /// worker and by the command-line tool; no page-facing RPC returns it.
 ///
-/// ⚠ The ADDRESS is deliberately not exported. Computing it needs the curve's point arithmetic,
+/// The ADDRESS is deliberately not exported. Computing it needs the curve's point arithmetic,
 /// which added 63 KB to a package every visitor downloads (measured 2026-09-24: 539,169 → 602,131
 /// bytes; the key alone is 545,370) for a value no browser screen shows. The command-line tool and
 /// the recovery tool compute the address themselves.

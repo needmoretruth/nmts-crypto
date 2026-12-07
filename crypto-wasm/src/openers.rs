@@ -1,16 +1,16 @@
 //! Openers — the NMTS key wrapped into a removable slot (NCF-3 §1.7).
 //!
-//! ⛔ ITS OWN FILE BECAUSE `lib.rs` HAS A CEILING (2026-09-20 · `check:size`). The four wallet
+//! Its own file because `lib.rs` has a ceiling (2026-09-20 · `check:size`). The four wallet
 //!    exports and the four passkey exports (2026-09-23) below are the whole opener surface; their
 //!    names and shapes are what `deploy/wasm-conformance-openers.mjs` judges.
 //!
-//! ⛔ THE WALLET EXPORTS TAKE THE SERIALIZED SIGNATURE, THE PASSKEY EXPORTS TAKE THE PRF RESULT,
-//!    AND NONE OF THEM RETURNS EITHER. Those bytes and the 32-byte wrapping key are the account; an export that handed either back would
+//! The wallet exports take the serialized signature, the passkey exports take the prf Result,
+//!    and None of them returns either. Those bytes and the 32-byte wrapping key are the account; an export that handed either back would
 //!    put them in a JS value nothing can wipe, on the far side of the boundary the Rust crate
 //!    zeroizes behind. So the answers are exactly what may travel: a locator, a sealed slot, and
 //!    an opened NMTS key. (Review finding 2-B3, as an API shape rather than a sentence.)
 //!
-//! ⚠ NOT FROZEN, unlike the rest of this surface. A slot carries its own version byte and is
+//! Not frozen, unlike the rest of this surface. A slot carries its own version byte and is
 //!   re-wrapped at the next sign-in, so these values may be superseded —
 //!   `docs/CRYPTO-FORMAT-NCF3.md` §1.7 says what that means and what stays true.
 
@@ -22,7 +22,7 @@ use crate::convert::{fixed, js_int_u32};
 /// The EXACT bytes a Sui wallet is asked to sign to open an NMTS account (NCF-3 §1.7). LF endings,
 /// no trailing newline, ASCII.
 ///
-/// ⛔ Built HERE rather than in JavaScript, and that is why this export exists at all: the browser,
+/// Built HERE rather than in JavaScript, and that is why this export exists at all: the browser,
 /// the command line and the recovery tool must ask for the same bytes, and one character of drift
 /// between them is a slot that no longer opens. One implementation, one message.
 ///
@@ -47,7 +47,7 @@ pub fn opener_message(
 /// wrong length — each with its own message, because the caller has to tell a person which one it
 /// was and what to do instead.
 ///
-/// ⚠ It does NOT verify the signature. Checking it against the address in the message is the
+/// It does NOT verify the signature. Checking it against the address in the message is the
 /// caller's step, with the Sui library.
 #[wasm_bindgen]
 pub fn opener_locator(serialized_signature: &[u8]) -> Result<Vec<u8>, JsError> {
@@ -79,7 +79,7 @@ pub fn opener_seal(serialized_signature: &[u8], nmts_key: &[u8]) -> Result<Vec<u
 /// message or altered bytes — telling those three apart would tell somebody holding a fetched slot
 /// whether their guess was getting warmer.
 ///
-/// ⛔ What comes back IS the account. The caller hands it straight to the sign-in path and drops
+/// What comes back IS the account. The caller hands it straight to the sign-in path and drops
 /// it; it is never sent anywhere and never logged.
 #[wasm_bindgen]
 pub fn opener_open(serialized_signature: &[u8], slot: &[u8]) -> Result<Vec<u8>, JsError> {
