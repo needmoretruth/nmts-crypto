@@ -223,7 +223,7 @@ slot     = version(1) || kind(1) || nonce(24) || XChaCha20-Poly1305(wrapKey, nmt
 ```
 
 A slot is exactly **62 bytes**. `version` is `0x01`; `kind` is `0x01` for a wallet signature and
-`0x02` for a passkey PRF. The two leading bytes are both plaintext and AAD: readable, so a client
+`0x02` for a passkey PRF, `0x03` for an NMT Account's key. The two leading bytes are both plaintext and AAD: readable, so a client
 knows how to open the slot, and authenticated, so nobody can re-label one kind's slot as another's.
 HKDF-SHA-256 with an empty extract salt, §1.2's choice for §1.2's reason — the input cannot be
 predicted without the wallet's private key, so there is no dictionary for a salt to defeat.
@@ -298,12 +298,26 @@ The browser hashes `prfSalt` once more with WebAuthn's own prefix before the aut
 `prfSalt` is the value a client passes, and the one the vectors pin. A PRF result of any other
 length than 32 is refused by its length. The server stores nothing about the passkey — no public
 key, no credential id, no device name: the locator comes from the secret, exactly as a wallet's
-does. The kind byte in the AAD keeps a passkey slot and a wallet slot from opening as each other.
+does. An opener refuses a slot whose kind is not its own, and the kind byte in the AAD keeps anybody from relabelling one.
 
 This is an ADDITION, not NCF-4, by the same test §2.5 applied on 2026-08-17 and again for
 §1.5: no existing key, envelope, address or code changes value, and no reader of existing data
 behaves differently. What is taken is two labels §2.1 records below and the passkey salt's label
 in §2.3.
+
+**The third opener: an NMT Account (added 2026-12-23).** A person's NMT Account derives a 32-byte key for each product,
+the same on every device of that person, and hands it to nmts.me's page at the end of a sign-in
+(`~/nmt/account/docs/keys.md`, "Key handoff"). It takes the signature's place once more:
+
+```text
+accountKey(32) = HKDF-SHA-256(the NMT Account's key, salt "nmt-account product key v1", info "nmts\0" || "0")
+wrapKey, locator, slot = as above with ikm = accountKey, and kind = 0x03
+```
+
+Any other length is refused. The server learns one thing it does not learn from the other two kinds: which NMT Account
+the slot belongs to, because that is how the account's sign-in finds the drive. The recovery tool does not open this
+kind: the NMTS key itself, shown in the settings, is what a person keeps for the day NMTS is gone. An addition by the
+same test as the passkey's, taking no label.
 
 ### 1.8 The recovery phrase — the account code in another spelling (added 2026-09-23)
 
@@ -1631,7 +1645,7 @@ gains, all with fixed inputs and committed expected bytes:
    the three refused scheme flags, two unknown flags and two wrong lengths — the locator for all
    three accepted schemes, and a seal/open round trip at a fixed nonce with the negative that
    matters: a signature one bit away yields a different locator and does not open the slot.
-   Since 2026-09-23 it also pins the passkey opener: the PRF salt, a fixed 32-byte PRF result's
+   Since 2026-12-23 it pins the NMT Account opener: a fixed 32-byte key's locator and slot. Since 2026-09-23 it also pins the passkey opener: the PRF salt, a fixed 32-byte PRF result's
    locator and slot, and the refusal for a result of the wrong length.
 
 9. **The recovery phrase** (§1.8, 2026-09-23) — in its own fixture,

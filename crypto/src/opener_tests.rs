@@ -342,3 +342,33 @@ fn the_passkey_salt_is_the_hash_of_its_registered_label() {
     h.update(b"nmts/v3/passkey-prf/1");
     assert_eq!(passkey_prf_salt()[..], h.finalize()[..]);
 }
+
+#[test]
+fn an_nmt_accounts_key_opens_its_own_slot_and_no_other_kind_opens_it() {
+    let secret: [u8; NMT_ACCOUNT_KEY_LEN] = core::array::from_fn(|i| 0x20 + i as u8);
+    let key = [0x5au8; ACCOUNT_CODE_BYTES];
+    let opener = opener_from_nmt_account(&secret).unwrap();
+    let slot = opener.seal(&key).unwrap();
+    assert_eq!(slot[1], KIND_NMT_ACCOUNT);
+    assert_eq!(*opener_from_nmt_account(&secret).unwrap().open(&slot).unwrap(), key);
+
+    // The kind is authenticated: the same bytes called a passkey's do not open.
+    let mut relabelled = slot;
+    relabelled[1] = KIND_PASSKEY_PRF;
+    assert_eq!(opener.open(&relabelled), Err(OpenerRefusal::DoesNotOpen));
+    // Nor does the slot as it stands open to the same bytes met as a passkey's.
+    let as_passkey = opener_from_passkey_prf(&secret).unwrap();
+    assert_eq!(as_passkey.open(&slot), Err(OpenerRefusal::DoesNotOpen));
+
+    let mut other = secret;
+    other[0] ^= 1;
+    let stranger = opener_from_nmt_account(&other).unwrap();
+    assert_ne!(stranger.locator(), opener.locator());
+    assert_eq!(stranger.open(&slot), Err(OpenerRefusal::DoesNotOpen));
+    for len in [0, 31, 33] {
+        assert_eq!(
+            opener_from_nmt_account(&vec![7u8; len]).map(|o| o.locator()),
+            Err(OpenerRefusal::NmtAccountKeyLength { got: len })
+        );
+    }
+}

@@ -91,7 +91,7 @@ pub use framing::{FramingError, Header, StreamDecryptor, StreamEncryptor};
 pub use kdf::{DerivedKeys, KdfError, KdfVersion};
 pub use manifest::{Item, ManifestError, Part, Quilt, RecoveryManifest};
 pub use opener::{
-    opener_from_passkey_prf, opener_from_signature, opener_message, passkey_prf_salt, Opener,
+    opener_from_nmt_account, opener_from_passkey_prf, opener_from_signature, opener_message, passkey_prf_salt, Opener,
     OpenerRefusal,
 };
 pub use phrase::{parse_key_or_phrase, PhraseError, PhraseLanguage};

@@ -91,6 +91,15 @@
       "refusal_message": "app must be 1 to 64 characters of a-z, 0-9, dot and hyphen, starting and ending with a letter or digit"
     }
   ],
+  "nmt_account": {
+    "key_hex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+    "kind_nmt_account": 3,
+    "locator_hex": "6cd1dd770bb4aa3439f00513bb6bb9d7",
+    "nmts_key_hex": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3",
+    "nonce_hex": "404142434445464748494a4b4c4d4e4f5051525354555657",
+    "refusal_short": "an NMT Account's key for NMTS is 32 bytes, got 31",
+    "slot_hex": "0103404142434445464748494a4b4c4d4e4f5051525354555657b01c4cb3ddaac713c3c77ccfc273cbb7ef4aec2b2ce6d5aac34c2cc47d077fd959861598"
+  },
   "note": "The opener layer is ADDITIVE and re-wrappable: a slot carries its own version byte. These vectors pin what today's slots are, not what slots must be forever.",
   "passkey": {
     "kind_passkey_prf": 2,

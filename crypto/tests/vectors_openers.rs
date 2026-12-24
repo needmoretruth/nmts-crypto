@@ -21,6 +21,7 @@
 //! 5. **The passkey opener** (added 2026-09-23): the PRF salt every NMTS passkey is asked about,
 //!    and a fixed 32-byte PRF result's locator and slot. The salt is the one value a passkey slot's
 //!    name hangs on, so two implementations must agree on it byte for byte.
+//! 6. **The NMT Account opener** (added 2026-12-23): a fixed 32-byte key as an NMT Account hands it, its locator and slot.
 //!
 //! * Regenerate (writes the JSON):
 //!   `cargo test --features vectors gen_opener_fixture -- --ignored --nocapture`
@@ -31,9 +32,9 @@
 
 use nmts_crypto::codes::ACCOUNT_CODE_BYTES;
 use nmts_crypto::opener::{
-    opener_from_passkey_prf, opener_from_signature, opener_message, passkey_prf_salt,
+    opener_from_nmt_account, opener_from_passkey_prf, opener_from_signature, opener_message, passkey_prf_salt,
     OpenerRefusal, ECDSA_SERIALIZED_LEN, ED25519_SERIALIZED_LEN, FLAG_ED25519, FLAG_MULTISIG,
-    FLAG_PASSKEY, FLAG_SECP256K1, FLAG_SECP256R1, FLAG_ZKLOGIN, KIND_PASSKEY_PRF,
+    FLAG_PASSKEY, FLAG_SECP256K1, FLAG_SECP256R1, FLAG_ZKLOGIN, KIND_NMT_ACCOUNT, KIND_PASSKEY_PRF,
     KIND_WALLET_SIGNATURE, OPENER_LOCATOR_INFO, OPENER_WRAP_INFO, PASSKEY_PRF_LABEL,
     PURE_SIGNATURE_LEN, SLOT_LEN, SLOT_NONCE_LEN, SLOT_VERSION,
 };
@@ -73,6 +74,11 @@ fn slot_nonce() -> [u8; SLOT_NONCE_LEN] {
 /// Fixed passkey PRF result: bytes 0x60..0x7F.
 fn prf_a() -> [u8; 32] {
     core::array::from_fn(|i| 0x60 + i as u8)
+}
+
+/// Fixed key of an NMT Account for NMTS: bytes 0x80..0x9F.
+fn account_key() -> [u8; 32] {
+    core::array::from_fn(|i| 0x80 + i as u8)
 }
 
 /// `flag || sig || pk`, the serialized form a Sui wallet hands back.
@@ -157,6 +163,10 @@ fn build() -> Value {
     let slot = opener_a
         .seal_with_nonce(&slot_nonce(), &key)
         .expect("known kind");
+    let nmt = opener_from_nmt_account(&account_key()).expect("32 bytes");
+    let nmt_slot = nmt
+        .seal_with_nonce(&slot_nonce(), &nmts_key())
+        .expect("known kind");
     let passkey = opener_from_passkey_prf(&prf_a()).expect("32 bytes");
     let passkey_slot = passkey
         .seal_with_nonce(&slot_nonce(), &key)
@@ -226,6 +236,17 @@ fn build() -> Value {
             "refusal_message": opener_b.open(&slot).expect_err("must refuse").to_string(),
         },
 
+        "nmt_account": {
+            "kind_nmt_account": KIND_NMT_ACCOUNT,
+            "key_hex": hex::encode(account_key()),
+            "locator_hex": hex::encode(nmt.locator()),
+            "nonce_hex": hex::encode(slot_nonce()),
+            "nmts_key_hex": hex::encode(nmts_key()),
+            "slot_hex": hex::encode(nmt_slot),
+            "refusal_short": opener_from_nmt_account(&account_key()[..31])
+                .expect_err("must refuse")
+                .to_string(),
+        },
         "passkey": {
             "prf_label": String::from_utf8_lossy(PASSKEY_PRF_LABEL),
             "prf_salt_hex": hex::encode(passkey_prf_salt()),
@@ -399,6 +420,14 @@ fn opener_fixture_holds() {
     assert_eq!(hex::encode(pslot), p["slot_hex"].as_str().unwrap());
     assert_eq!(u64::from(pslot[1]), p["kind_passkey_prf"].as_u64().unwrap());
     assert_eq!(*passkey.open(&pslot).expect("opens"), key);
+
+    let n = &doc["nmt_account"];
+    let nmt = opener_from_nmt_account(&hex::decode(n["key_hex"].as_str().unwrap()).unwrap()).expect("32 bytes");
+    assert_eq!(hex::encode(nmt.locator()), n["locator_hex"].as_str().unwrap());
+    let nslot = nmt.seal_with_nonce(&nonce, &key).expect("known kind");
+    assert_eq!(hex::encode(&nslot), n["slot_hex"].as_str().unwrap());
+    assert_eq!(u64::from(nslot[1]), n["kind_nmt_account"].as_u64().unwrap());
+    assert_eq!(*nmt.open(&nslot).expect("opens"), key);
     assert_eq!(
         p["refusal_short"].as_str().unwrap(),
         OpenerRefusal::PrfLength { got: 31 }.to_string()

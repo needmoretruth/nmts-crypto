@@ -99,6 +99,15 @@ pub const KIND_WALLET_SIGNATURE: u8 = 0x01;
 /// produce slots neither could open.
 pub const KIND_PASSKEY_PRF: u8 = 0x02;
 
+/// Slot kind: the 32-byte key a person's NMT Account hands NMTS ([`opener_from_nmt_account`]).
+///
+/// The account's page derives it from the account key (`~/nmt/account/docs/keys.md`, "Product keys") and seals it to
+/// the browser that asked, so it is the same on every device of that person and never on a server.
+pub const KIND_NMT_ACCOUNT: u8 = 0x03;
+
+/// The key an NMT Account hands a product is exactly this long.
+pub const NMT_ACCOUNT_KEY_LEN: usize = 32;
+
 /// The label whose SHA-256 is the PRF salt every NMTS passkey is asked about (NCF-3 §2.3).
 ///
 /// Changing it renames every passkey slot: the same passkey would answer with different bytes,
@@ -239,6 +248,12 @@ pub enum OpenerRefusal {
     /// A passkey's PRF result that is not [`PASSKEY_PRF_LEN`] bytes.
     #[error("a passkey's PRF result is {PASSKEY_PRF_LEN} bytes, got {got}")]
     PrfLength {
+        /// The length handed in.
+        got: usize,
+    },
+    /// An NMT Account's key that is not [`NMT_ACCOUNT_KEY_LEN`] bytes.
+    #[error("an NMT Account's key for NMTS is {NMT_ACCOUNT_KEY_LEN} bytes, got {got}")]
+    NmtAccountKeyLength {
         /// The length handed in.
         got: usize,
     },
@@ -447,6 +462,16 @@ pub fn opener_from_passkey_prf(prf: &[u8]) -> Result<Opener, OpenerRefusal> {
     Ok(opener_from_secret(prf, KIND_PASSKEY_PRF))
 }
 
+/// The opener an NMT Account's 32-byte key for NMTS yields: slot kind [`KIND_NMT_ACCOUNT`].
+///
+/// The same two expansions again. The key is HKDF output of 32 random bytes, so there is nothing to guess here either.
+pub fn opener_from_nmt_account(key: &[u8]) -> Result<Opener, OpenerRefusal> {
+    if key.len() != NMT_ACCOUNT_KEY_LEN {
+        return Err(OpenerRefusal::NmtAccountKeyLength { got: key.len() });
+    }
+    Ok(opener_from_secret(key, KIND_NMT_ACCOUNT))
+}
+
 /// Both expansions of one opener secret. Private: the only secrets this layer knows how to take
 /// are the ones its public constructors accept, and a `pub` version of this would be a door for
 /// any 32 bytes somebody had lying around.
@@ -479,7 +504,7 @@ impl Opener {
         self.locator
     }
 
-    /// Which kind of opener this is — [`KIND_WALLET_SIGNATURE`] or [`KIND_PASSKEY_PRF`]. It is
+    /// Which kind of opener this is: a wallet, a passkey or an NMT Account. It is
     /// written into the slot and into the slot's AAD.
     pub fn kind(&self) -> u8 {
         self.kind
@@ -510,6 +535,11 @@ impl Opener {
         }
         if slot[0] != SLOT_VERSION {
             return Err(OpenerRefusal::SlotVersion { version: slot[0] });
+        }
+        // A slot names the kind of opener it was sealed for, and `seal` writes its own: the same 32 bytes met on
+        // another road (a passkey's answer, an NMT Account's key) are not that opener.
+        if slot[1] != self.kind {
+            return Err(OpenerRefusal::DoesNotOpen);
         }
         let aad = &slot[..2];
         let nonce = &slot[2..2 + SLOT_NONCE_LEN];
@@ -551,7 +581,7 @@ impl Opener {
         nonce: &[u8; SLOT_NONCE_LEN],
         key: &[u8; ACCOUNT_CODE_BYTES],
     ) -> Result<[u8; SLOT_LEN], OpenerRefusal> {
-        if !matches!(self.kind, KIND_WALLET_SIGNATURE | KIND_PASSKEY_PRF) {
+        if !matches!(self.kind, KIND_WALLET_SIGNATURE | KIND_PASSKEY_PRF | KIND_NMT_ACCOUNT) {
             return Err(OpenerRefusal::SlotKind { kind: self.kind });
         }
         let header = [SLOT_VERSION, self.kind];
