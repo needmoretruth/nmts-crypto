@@ -392,6 +392,24 @@ the old one keeps deriving the wallets people funded.
 
 Vectors: §7 item 11.
 
+### 1.10 The keys a browser keeps beside the code (added 2026-12-25)
+
+```text
+keepKey  = HKDF-SHA-256(ikm = code_bytes(20), salt = "", info = "nmts/v3/kept-keys", 32)
+keptKeys = E(keepKey, "nmts/v3/kept-keys <values> <length> <name:offset> …", kdf_derive output)   // §3 envelope
+```
+
+A browser that remembers a drive (§1.4, either branch) keeps what §1.1 and §1.2 derive from its code, so that a
+visit opens it instead of running Argon2id again: 1.0 to 1.5 s on a low-end phone (Galaxy A32, 2026-12-25).
+
+- **The code itself is the key, by a fast derivation.** Its 160 bits are machine-drawn (§1.1), so there is nothing to
+  guess. The bytes lie in the same record as the code's own protected copy; whoever opens that copy has the code and
+  every key it derives, and whoever does not has nothing to open these with. On the passphrase branch the Argon2id over
+  the passphrase (§1.4) still runs on every visit; the one over the code does not.
+- **The associated data names the derivation and the layout** of the derived buffer (`values` is 1), so keys kept by a
+  build that made them otherwise do not open. Kept keys that do not open for any reason are derived again and replaced: nothing depends on them.
+- Never sent anywhere, and removed with the record.
+
 ---
 
 ## 2. Domain separator registry
@@ -417,6 +435,7 @@ against this section; adding a separator without adding the row fails that test.
 | `nmts/v3/opener-wrap/1` | 32 | The key one opener's slot is sealed under (§1.7, added 2026-09-20). The trailing `1` is the frozen version of the pair (message, derivation), not an index: a `/2` would be a new row, never an edit of this one |
 | `nmts/v3/opener-locator/1` | **16** | The name the server files that slot under (§1.7). Sixteen bytes because it is a lookup key, not a secret — and it comes from the secret, which is why the server cannot tell whose wallet it is |
 | `nmts/v3/device-wrap` | 32 | "Remember this device" passphrase branch (§1.4) |
+| `nmts/v3/kept-keys` | 32 | Seals the derived keys a browser keeps beside the code (§1.10, added 2026-12-25); from the code, not from `master` |
 | `nmts/v4/share-id/<N>` | 32 | `R4(N)`, the root of share identity `N` (0 included) under NCF-4, expanded from `shareIdRoot` (CRYPTO-FORMAT-NCF4.md §5.1) |
 | `nmts/v4/share-kem` · `nmts/v4/share-auth` · `nmts/v4/share-sig` | 32 | The MLKEM1024-P384 seed, the X25519 sender-auth scalar and the composite signing seed of an NCF-4 identity, expanded from `R4(N)` (NCF-4 §5.1) |
 | `nmts/v4/share-wrap` | 32 | Wrapping key for one MLKEM1024-P384 encapsulation, bound to the sender, the recipient and the row (NCF-4 §5.3) |
@@ -444,6 +463,7 @@ against this section; adding a separator without adding the row fails that test.
 | `nmts/v3/device-label` | `dataKey` | A device's display name |
 | `nmts/v3/device-preview` | `dataKey` | A photo's small preview, made and kept on one device and never sent (added 2026-09-23) |
 | `nmts/v3/device-record` | `deviceWrapKey` | The "remember this device" record |
+| `nmts/v3/kept-keys` | `keepKey` | The derived keys beside that record (§1.10); the derivation and the layout follow the label |
 | `nmts/v3/delegation` | `dataKey` | The standing auto-approve record |
 | `nmts/v3/wallet-import` | `dataKey` | An imported (non-derived) wallet's private key |
 
