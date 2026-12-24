@@ -5,7 +5,7 @@ account code, Argon2id and HKDF chain of §1, the envelope of §3, the stream of
 of §5.8) is NCF-3 unchanged, and a user's own files open exactly as before. Where this document is silent, NCF-3
 holds.
 
-The primitives come from the NMT kit crate `nmt-crypto` (`crypto/vendor/nmt-crypto`, standard text in its
+The primitives come from the NMT kit crate `nmt-crypto` (standard text in its
 `STANDARD.md`), the one cryptography standard every NMT product uses. NMTS does not implement any of them.
 
 | Use | NCF-3 (retired) | NCF-4 |

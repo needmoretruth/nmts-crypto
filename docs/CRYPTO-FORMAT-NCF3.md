@@ -426,6 +426,7 @@ against this section; adding a separator without adding the row fails that test.
 | `nmts/v3/handover-parts` | the file DEK | The list of stored pieces inside a handover file (§5.6, added 2026-09-23) |
 | `nmts/v3/link-wrap` | a public link's secret `S` | A file DEK wrapped for a public link (§5.8, added 2026-09-26) |
 | `nmts/v3/link-secret` | `dataKey` | A public link's secret `S`, kept for its uploader so the link can be shown again (§5.8, added 2026-09-26) |
+| `nmts/v3/api-key` | `dataKey` | An API key string (65 characters), kept for its owner so the key can be shown again (137 bytes; the opened string must start with the handle it was asked for; added 2026-12-23) |
 | `nmts/v3/device-label` | `dataKey` | A device's display name |
 | `nmts/v3/device-preview` | `dataKey` | A photo's small preview, made and kept on one device and never sent (added 2026-09-23) |
 | `nmts/v3/device-record` | `deviceWrapKey` | The "remember this device" record |
@@ -1831,7 +1832,7 @@ export** — were both closed on 2026-08-20.
   every operator route checks the key before doing work, and no path reads or moves another
   account's rows. What it did find was elsewhere — text a stranger writes reaching an operator's
   terminal as control characters (fixed the same day), a statutory clock a whole class of user
-  could not start, and several gates that pass because nothing can currently make them red.
+  could not start, and several gates that pass because nothing can currently make them failing.
 * **The browser outside the share path** — attacked 2026-08-21, the last surface this section had
   left standing. A 26-agent adversarial sweep read the crypto worker, the wallet, the key-export
   corridor, the sealed file list and the upload/download paths against this document. The

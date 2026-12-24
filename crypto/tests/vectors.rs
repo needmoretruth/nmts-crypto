@@ -830,7 +830,7 @@ fn expected_error(kind: &str) -> FramingError {
         // NOT `Auth`. The stream is one byte short of a complete chunk, so the decoder runs out
         //    of input before it ever has a tag to check — the truncation is caught by the byte
         //    count, which is EARLIER and cheaper than the AEAD. Writing `Auth` here (the first
-        //    guess) turned this assertion red on its very first run, which is how the difference
+        //    guess) failed this assertion on its very first run, which is how the difference
         //    got noticed at all. Both are refusals; naming the real one keeps the vector honest
         //    about which mechanism does the work.
         "truncated_final_chunk" => FramingError::Incomplete,
